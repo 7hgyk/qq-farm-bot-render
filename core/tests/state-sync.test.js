@@ -131,3 +131,33 @@ test('缺少环境变量时整体不启用', async () => {
     assert.equal(result.reason, 'disabled');
     assert.equal(await mod.flushStateSync('test'), false);
 });
+
+test('还没扫过号时不上传空快照，避免盖掉旧备份', async () => {
+    const { dir, mod } = setup();
+    fs.writeFileSync(path.join(dir, 'accounts.json'), JSON.stringify({ accounts: [], nextId: 1 }));
+    const calls = [];
+    global.fetch = async (url) => { calls.push(String(url)); return ok({ sha: 'x' }); };
+
+    const pushed = await mod.flushStateSync('startup');
+    assert.equal(pushed, false);
+    assert.equal(calls.length, 0, '不应调用任何 GitHub 接口');
+});
+
+test('账号被删到 0 时仍会同步，让删除操作也持久化', async () => {
+    const { dir, mod } = setup();
+    fs.writeFileSync(path.join(dir, 'accounts.json'), JSON.stringify({ accounts: [], nextId: 3 }));
+    mod.__test__.writeMeta(Date.now() - 60_000, 2);
+
+    const calls = [];
+    global.fetch = async (url, init = {}) => {
+        const target = String(url);
+        calls.push(target);
+        if (target.endsWith('/git/blobs')) return ok({ sha: 'blob-sha' });
+        if (target.endsWith('/git/trees')) return ok({ sha: 'tree-sha' });
+        if (target.endsWith('/git/commits')) return ok({ sha: 'commit-sha' });
+        return ok({ ref: 'refs/heads/state' });
+    };
+
+    assert.equal(await mod.flushStateSync('delete'), true);
+    assert.equal(calls.length, 4);
+});

@@ -146,22 +146,26 @@ function buildSnapshot(reason: string) {
     };
 }
 
-function readMeta(): { updatedAt: number; pushedAt: number } {
+function readMeta(): { updatedAt: number; pushedAt: number; accounts: number } {
     try {
         const raw = fs.readFileSync(path.join(getDataDir(), META_NAME), 'utf8');
         const parsed = JSON.parse(raw);
-        return { updatedAt: Number(parsed?.updatedAt) || 0, pushedAt: Number(parsed?.pushedAt) || 0 };
+        return {
+            updatedAt: Number(parsed?.updatedAt) || 0,
+            pushedAt: Number(parsed?.pushedAt) || 0,
+            accounts: Number(parsed?.accounts) || 0,
+        };
     } catch {
-        return { updatedAt: 0, pushedAt: 0 };
+        return { updatedAt: 0, pushedAt: 0, accounts: 0 };
     }
 }
 
-function writeMeta(updatedAt: number): void {
+function writeMeta(updatedAt: number, accounts = 0): void {
     try {
         ensureDataDir();
         const file = path.join(getDataDir(), META_NAME);
         suppressDepth += 1;
-        fs.writeFileSync(file, JSON.stringify({ updatedAt, pushedAt: Date.now() }, null, 2));
+        fs.writeFileSync(file, JSON.stringify({ updatedAt, pushedAt: Date.now(), accounts: Number(accounts) || 0 }, null, 2));
     } catch (error: any) {
         log.warn(`写入同步元信息失败: ${error.message}`);
     } finally {
@@ -339,7 +343,7 @@ async function restoreStateSync(): Promise<{ restored: boolean; reason: string; 
             return { restored: false, reason: 'local-newer', updatedAt: localMeta.updatedAt };
         }
         const count = writeFiles(remote.files || {});
-        writeMeta(Number(remote.updatedAt) || Date.now());
+        writeMeta(Number(remote.updatedAt) || Date.now(), Array.isArray(remote.accounts) ? remote.accounts.length : 0);
         const names = Array.isArray(remote.accounts) ? remote.accounts : [];
         log.info(`已从快照恢复 ${count} 个文件、${names.length} 个账号: ${names.join(', ') || '（无）'}`);
         return { restored: true, reason: 'ok', accounts: names, updatedAt: Number(remote.updatedAt) || 0 };
@@ -356,8 +360,16 @@ async function flushStateSync(reason = 'manual'): Promise<boolean> {
     pushing = (async () => {
         try {
             const snapshot = buildSnapshot(reason);
+            const previous = readMeta();
+            if (!snapshot.accounts.length && !previous.accounts) {
+                // 全新实例、还没扫过号：没有任何可备份的内容，
+                // 推上去只会用空数据盖掉旧快照，直接跳过。
+                dirty = false;
+                log.info('本地没有账号，跳过空快照上传');
+                return false;
+            }
             await uploadSnapshot(snapshot);
-            writeMeta(snapshot.updatedAt);
+            writeMeta(snapshot.updatedAt, snapshot.accounts.length);
             dirty = false;
             log.info(`已上传快照（${snapshot.accounts.length} 个账号，原因 ${reason}）`);
             return true;
@@ -388,8 +400,10 @@ function startWatcher(): void {
     try {
         watcher = fs.watch(root, { recursive: true }, (_event: string, filename: string) => {
             if (suppressDepth > 0) return;
-            const name = String(filename || '');
+            const name = String(filename || '').replace(/\\/g, '/');
             if (!name || name.includes(META_NAME) || name.includes(KEEPALIVE_NAME)) return;
+            // 日志与运行时文件不属于账号状态，写一次就触发一次同步纯属浪费。
+            if (/^(logs|runtime)(\/|$)/.test(name)) return;
             markDirty();
         });
         if (watcher && typeof watcher.on === 'function') {

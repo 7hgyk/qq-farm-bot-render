@@ -36,6 +36,8 @@ Render 免费实例的磁盘是临时的：换容器、重新部署、平台重�
 - 空仓库无法直接走 git data API（会 409），首次会先用 contents API 写一个引导提交。
 - 快照内容：`accounts.json`、`store.json`、`admin.json`、`account-configs/*`、
   `known_friend_gids/*`；跳过 `logs/` 和 `runtime/`（单文件上限 4 MB，整包 8 MB）。
+- 写入 `logs/`、`runtime/` 不会触发同步；还没扫过号（0 个账号）时不上传，
+  免得空数据把已有备份盖掉；把账号删到 0 个属于正常操作，仍然会上传。
 - 仓库里只有密文。格式：`QFBS1` + iv(12) + tag(16) + AES-GCM(gzip(JSON))。
 
 ## 何时不会恢复
