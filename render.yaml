@@ -31,6 +31,14 @@ services:
       # PushPlus 推送 Token：设置后自动注入并启用 PushPlus 渠道。
       - key: PUSHPLUS_TOKEN
         sync: false
+      # 状态快照同步：容器重建后自动拉回账号与配置（详见 docs/state-sync.md）。
+      # 仓库用私有仓库；TOKEN 只给它 Contents: Read and write；KEY 是加密口令，改了旧快照就解不开。
+      - key: STATE_SYNC_REPO
+        sync: false
+      - key: STATE_SYNC_TOKEN
+        sync: false
+      - key: STATE_SYNC_KEY
+        sync: false
     # 持久磁盘需要付费实例，按需取消注释：
     # disk:
     #   name: qq-farm-data
