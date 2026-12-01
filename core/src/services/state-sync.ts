@@ -31,6 +31,12 @@ const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 const DEBOUNCE_MS = 20_000;
 const INTERVAL_MS = 10 * 60_000;
+/** 强制兜底上传间隔，默认 1 小时，可用 STATE_SYNC_INTERVAL_MIN 调整（最小 5 分钟）。 */
+function forceIntervalMs(): number {
+    const minutes = Number.parseInt(String(process.env.STATE_SYNC_INTERVAL_MIN || ''), 10);
+    if (!Number.isFinite(minutes) || minutes <= 0) return 60 * 60_000;
+    return Math.max(5, minutes) * 60_000;
+}
 const KEEPALIVE_INTERVAL_MS = 6 * 24 * 60 * 60_000;
 const SKIP_DIRS = new Set(['logs', 'runtime']);
 const SKIP_FILES = new Set([META_NAME, KEEPALIVE_NAME]);
@@ -42,6 +48,7 @@ let watcher: any = null;
 let suppressDepth = 0;
 let flushTimer: any = null;
 let intervalTimer: any = null;
+let forceTimer: any = null;
 let keepaliveTimer: any = null;
 let keepaliveStore: any = null;
 
@@ -378,6 +385,8 @@ async function flushStateSync(reason = 'manual'): Promise<boolean> {
             return false;
         } finally {
             pushing = null;
+            // 上传期间又有变化：立刻重新排一次，别等到 10 分钟兜底。
+            if (dirty) markDirty();
         }
     })();
     return pushing;
@@ -425,6 +434,11 @@ function startStateSync(payload: { store?: any } = {}): void {
             if (dirty) void flushStateSync('interval');
         }, INTERVAL_MS);
         if (typeof intervalTimer.unref === 'function') intervalTimer.unref();
+    }
+    if (!forceTimer) {
+        // 数据没变化也定时传一次：快照时间戳保持新鲜，恢复时日志一眼能看出是什么时候的状态。
+        forceTimer = setInterval(() => { void flushStateSync('scheduled'); }, forceIntervalMs());
+        if (typeof forceTimer.unref === 'function') forceTimer.unref();
     }
     if (!keepaliveTimer) {
         keepaliveTimer = setInterval(() => { void refreshCredentials('keepalive'); }, KEEPALIVE_INTERVAL_MS);
@@ -476,6 +490,7 @@ function stopStateSync(): void {
     }
     if (flushTimer) { clearTimeout(flushTimer); flushTimer = null; }
     if (intervalTimer) { clearInterval(intervalTimer); intervalTimer = null; }
+    if (forceTimer) { clearInterval(forceTimer); forceTimer = null; }
     if (keepaliveTimer) { clearInterval(keepaliveTimer); keepaliveTimer = null; }
 }
 
@@ -488,6 +503,7 @@ module.exports = {
     stopStateSync,
     // 便于测试：不导出到生产调用路径
     __test__: {
+        forceIntervalMs,
         encryptSnapshot,
         decryptSnapshot,
         buildSnapshot,

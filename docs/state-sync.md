@@ -8,7 +8,7 @@ Render 免费实例的磁盘是临时的：换容器、重新部署、平台重�
 
 ```
 扫码 → 面板写入 data/accounts.json
-     → 数据变化 20 秒后合并上传（另有 10 分钟兜底）
+     → 数据变化 20 秒后合并上传（10 分钟兜底，另每小时强制上传一次）
      → 私有仓库 state 分支 snapshot.enc（AES-256-GCM 密文）
 
 新容器启动 → 拉 snapshot.enc → 解密写回 data/ → 初始化 store
@@ -26,11 +26,13 @@ Render 免费实例的磁盘是临时的：换容器、重新部署、平台重�
 | `STATE_SYNC_KEY` | 是 | 快照加密口令，任意长随机串；**改了旧快照就解不开** |
 | `STATE_SYNC_BRANCH` | 否 | 默认 `state` |
 | `STATE_SYNC_DISABLED` | 否 | 置 `1` 临时关闭同步 |
+| `STATE_SYNC_INTERVAL_MIN` | 否 | 强制上传间隔（分钟），默认 60，最小 5 |
 
 三个必填项缺任意一个，模块整体不启用，日志只有一行「状态同步未启用」。
 
 ## 仓库形态
 
+- 单次快照约 4 KB（加密后整包，账号越多越大一点），每小时一次约 3 MB/月，对 Render 出网流量无感。
 - 每次上传都是 `blob → tree → commit(parents:[]) → ref(force)`，
   分支上永远只有 1 个提交，仓库不会越滚越大。
 - 空仓库无法直接走 git data API（会 409），首次会先用 contents API 写一个引导提交。

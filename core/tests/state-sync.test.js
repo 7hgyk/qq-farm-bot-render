@@ -161,3 +161,19 @@ test('账号被删到 0 时仍会同步，让删除操作也持久化', async ()
     assert.equal(await mod.flushStateSync('delete'), true);
     assert.equal(calls.length, 4);
 });
+
+test('强制上传间隔默认 1 小时，可用环境变量调整且不小于 5 分钟', () => {
+    const { mod } = setup();
+    delete process.env.STATE_SYNC_INTERVAL_MIN;
+    assert.equal(mod.__test__.forceIntervalMs(), 3600000);
+
+    process.env.STATE_SYNC_INTERVAL_MIN = '30';
+    assert.equal(mod.__test__.forceIntervalMs(), 1800000);
+
+    process.env.STATE_SYNC_INTERVAL_MIN = '1';
+    assert.equal(mod.__test__.forceIntervalMs(), 300000, '最小 5 分钟');
+
+    process.env.STATE_SYNC_INTERVAL_MIN = 'abc';
+    assert.equal(mod.__test__.forceIntervalMs(), 3600000);
+    delete process.env.STATE_SYNC_INTERVAL_MIN;
+});
