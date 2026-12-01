@@ -39,7 +39,7 @@ function quantity(value: any): string {
 
 function itemDto(item: any): any {
     const id = Number(item.id);
-    const metadata = itemMap.get(id) || getItemById(id);
+    const metadata = getItemById(id) || itemMap.get(id);
     if (id === 7003 || id === 7004) return { id, count: quantity(item.count), name: id === 7003 ? '普通罐头桶' : '有机罐头桶', image: getItemImageById(id === 7003 ? 80021 : 80031) };
     return { id, count: quantity(item.count), name: metadata?.name || `物品${id}`, image: getItemImageById(id) };
 }

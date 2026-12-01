@@ -11,6 +11,7 @@ export interface Account {
   avatar?: string
   platform?: string
   running?: boolean
+  connected?: boolean
   // Add other fields as discovered
 }
 

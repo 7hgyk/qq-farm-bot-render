@@ -1,0 +1,17 @@
+syntax = "proto3";
+
+package gamepb.giftcode;
+
+import "corepb.proto";
+
+service GiftCodeService {
+    rpc RedeemGiftCode(RedeemGiftCodeRequest) returns (RedeemGiftCodeReply);
+}
+
+message RedeemGiftCodeRequest {
+    string code = 1;
+}
+
+message RedeemGiftCodeReply {
+    repeated corepb.Item items = 1;
+}

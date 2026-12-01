@@ -82,11 +82,6 @@ watch(() => props.releases, (list) => {
 }, { deep: true })
 
 const selectedSet = computed(() => new Set(selectedIds.value))
-/**
- * 列表至少露出三行，更高时随左侧面板一起拉伸，多出的版本在列表内滚动。
- * 超过三个时多露出半行，提示列表可以滚动。
- */
-const visibleRows = computed(() => props.releases.length > 3 ? 3.5 : Math.max(1, props.releases.length))
 const hasOrphans = computed(() => props.summary.orphanHostCount + props.summary.orphanWebCount > 0)
 
 const outdatedDeletableItems = computed(() =>
@@ -418,7 +413,6 @@ defineExpose({
       class="release-list"
       role="list"
       aria-label="历史版本"
-      :style="{ '--release-visible-rows': visibleRows }"
     >
       <div
         v-for="item in releases"
@@ -527,7 +521,7 @@ defineExpose({
   gap: 12px;
 }
 
-/* 与左侧「当前版本」同一套标题行：标题 + 摘要，右侧放操作。 */
+/* 与上方「当前版本」同一套标题行：标题 + 摘要，右侧放操作。 */
 .rollback-panel__head {
   display: flex;
   min-height: 32px;
@@ -607,8 +601,7 @@ defineExpose({
 
 .rollback-empty {
   display: grid;
-  flex: 1 1 auto;
-  min-height: 96px;
+  min-height: 76px;
   place-items: center;
   padding: 16px 14px;
   border: 1px dashed var(--ui-border);
@@ -620,21 +613,13 @@ defineExpose({
   text-align: center;
 }
 
-/*
- * 列表不参与撑高：size 包含让它的自身高度只取最少露出的行数，
- * 双栏时随左侧面板拉伸到同一底边，单栏时固定露出三行，其余在列表内滚动。
- */
 .release-list {
   --release-row: 60px;
   --release-gap: 8px;
   display: flex;
-  flex: 1 1 auto;
-  min-height: calc(
-    var(--release-row) * var(--release-visible-rows, 3) + var(--release-gap) * (var(--release-visible-rows, 3) - 1)
-  );
+  max-height: 320px;
   flex-direction: column;
   gap: var(--release-gap);
-  contain: size;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;

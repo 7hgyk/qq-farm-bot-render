@@ -4,9 +4,11 @@ import illustratedConfig from '../../gameConfig/Illustrated.json';
 
 export {};
 
+const { getIllustratedSortByParam } = require('../../config/gameConfig');
 const { inScene, rpc } = require('./transport');
 const { animalMap, mutationMap, itemDto, quantity, sumItems, signature, error } = require('./model');
 const illustratedSort = new Map(illustratedConfig.map(row => [row.param, row.sort]));
+const sortByFruitId = (fruitId: number) => getIllustratedSortByParam(fruitId) ?? illustratedSort.get(fruitId) ?? fruitId;
 const giantProducts = new Map<number, number>();
 for (const [animalId, mutation] of mutationMap) {
     giantProducts.set(animalMap.get(animalId).product_item.id, mutation.giant_product_item);
@@ -32,7 +34,7 @@ async function getBook(): Promise<any> {
             canClaim: claim.count > 0, rewards: claim.count ? claim.rewards : normal.total_rewards.map(itemDto) },
         giant: { score: quantity(weight.total_score), calculationMode: weight.calc_mode,
             levels: weight.levels.map(weightLevelDto) },
-        animals: [...normal.list].sort((a: any, b: any) => (illustratedSort.get(a.fruit_id) ?? a.fruit_id) - (illustratedSort.get(b.fruit_id) ?? b.fruit_id)).map((entry: any) => {
+        animals: [...normal.list].sort((a: any, b: any) => sortByFruitId(a.fruit_id) - sortByFruitId(b.fruit_id)).map((entry: any) => {
             const item = itemDto({ id: entry.fruit_id, count: 1 });
             const giantId = giantProducts.get(item.id);
             const giantItem = giantId ? itemDto({ id: giantId, count: 1 }) : null;

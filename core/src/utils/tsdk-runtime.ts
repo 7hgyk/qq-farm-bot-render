@@ -10,11 +10,11 @@ const { CONFIG } = require('../config/config');
 const { ensureDataDir, getResourcePath } = require('../config/runtime-paths');
 const { log, logWarn } = require('./utils');
 
-const TSDK_VERSION = 'v3.9.0.1795598781';
-const TSDK_SHA256 = '7f8a787849456e6d26a95b1f9a9e76dc72f2ef916ed035a0f90e1084e966b393';
+const TSDK_VERSION = 'v3.9.0.1796042371';
+const TSDK_SHA256 = '01a47de91567f97c7e6b9e3477c73efa86915df40121ba9e5f39e813ce39c984';
 const TSDK_BUILDS = Object.freeze({
     qq: { file: 'tsdk.wasm', version: TSDK_VERSION, sha256: TSDK_SHA256 },
-    wx: { file: 'tsdk-wx.wasm', version: 'v3.9.0.1795598186', sha256: 'bb5edea2efb6ffe126d40a794d2019cfbf5e5cf2aa13bc0fd5a533fca344566c' },
+    wx: { file: 'tsdk-wx.wasm', version: 'v3.9.0.1796041765', sha256: 'a7bedecd9690d9e4b83a990976d462dd3be3e7312729ba7987942106c69527eb' },
 });
 const MINI_PROGRAM_APP_IDS = Object.freeze({
     qq: '1112386029',

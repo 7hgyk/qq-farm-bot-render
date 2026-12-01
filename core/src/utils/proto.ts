@@ -61,6 +61,7 @@ async function loadProto(): Promise<void> {
         getResourcePath('proto', 'mutantpb.proto'),
         getResourcePath('proto', 'miscpb.proto'),
         getResourcePath('proto', 'achievepb.proto'),
+        getResourcePath('proto', 'giftcode.proto'),
     ], { keepCase: true });
 
     // 网关
@@ -409,6 +410,11 @@ async function loadProto(): Promise<void> {
     // Misc
     types.GetFollowGiftStatusRequest = root.lookupType('gamepb.miscpb.GetFollowGiftStatusRequest');
     types.GetFollowGiftStatusReply = root.lookupType('gamepb.miscpb.GetFollowGiftStatusReply');
+
+    // 口令码 / 礼包码
+    types.CoreItem = root.lookupType('corepb.Item');
+    types.RedeemGiftCodeRequest = root.lookupType('gamepb.giftcode.RedeemGiftCodeRequest');
+    types.RedeemGiftCodeReply = root.lookupType('gamepb.giftcode.RedeemGiftCodeReply');
 
     // 分享（补充）
     types.GetInviteAwardRequest = root.lookupType('gamepb.sharepb.GetInviteAwardRequest');

@@ -920,6 +920,9 @@ async function handleApiCall(msg: any): Promise<void> {
         if (method === 'applyRuntimeConfigSnapshot') {
             const appliedRevision = applyRuntimeConfig((args && args[0]) || {}, true);
             result = { appliedRevision };
+        } else if (method === 'reloadGameConfigs') {
+            if (typeof loadConfigs === 'function') loadConfigs();
+            result = { ok: true };
         } else {
             if (!isRunning || shutdownStarted || !loginReady) {
                 throw new Error('账号未连接');
@@ -1289,6 +1292,9 @@ async function handleApiCall(msg: any): Promise<void> {
                     break;
                 case 'getSchedulers':
                     result = getSchedulerRegistrySnapshot();
+                    break;
+                case 'redeemGiftCode':
+                    result = await require('../services/gift-code').redeemGiftCode(args[0]);
                     break;
                 default:
                     error = 'Unknown method';

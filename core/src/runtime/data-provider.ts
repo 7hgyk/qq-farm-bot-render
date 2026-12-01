@@ -426,7 +426,9 @@ function createDataProvider(options: DataProviderOptions) {
             const data = getAccounts();
             data.accounts.forEach((a: any) => {
                 const worker = workers[a.id];
-                a.running = !!worker;
+                const isStopping = Boolean(worker?.stopping || worker?.terminalHandled);
+                a.running = Boolean(worker && !isStopping);
+                a.connected = Boolean(worker && !isStopping && worker.status?.connection?.connected);
                 if (worker && worker.status && worker.status.status && worker.status.status.name) {
                     a.nick = worker.status.status.name;
                 }
@@ -486,6 +488,157 @@ function createDataProvider(options: DataProviderOptions) {
                 workerError = (e && e.message) ? e.message : String(e || 'unknown');
             }
             return { accountId, runtime, worker, workerError };
+        },
+
+        reloadAllGameConfigs: async () => {
+            require('../config/gameConfig').loadConfigs();
+            const workerIds = Object.keys(workers).filter((id) => {
+                const w = workers[id];
+                return Boolean(w && !w.stopping && !w.terminalHandled);
+            });
+            if (workerIds.length === 0) {
+                return { reloadedWorkers: 0, totalWorkers: 0 };
+            }
+            const results = await Promise.allSettled(
+                workerIds.map(id => callWorkerApi(id, 'reloadGameConfigs')),
+            );
+            const reloadedWorkers = results.filter(r => r.status === 'fulfilled').length;
+            return { reloadedWorkers, totalWorkers: workerIds.length };
+        },
+
+        redeemGiftCode: (accountRef: string, code: string) => callWorkerApi(resolveAccountRefId(accountRef), 'redeemGiftCode', code),
+
+        redeemGiftCodeBatch: async (input: { code?: string; accountIds?: string[] }) => {
+            const { normalizeGiftCode } = require('../services/gift-code');
+            const code = normalizeGiftCode(input?.code);
+            const storedAccounts = getStoredAccountsList();
+
+            const targets: Array<{ id: string; acc: any | null }> = [];
+            const seenIds = new Set<string>();
+
+            if (Array.isArray(input?.accountIds)) {
+                for (const rawRef of input.accountIds) {
+                    const refText = normalizeAccountRef(rawRef);
+                    if (!refText) continue;
+                    const acc = findAccountByAnyRef(refText);
+                    const id = acc ? String(acc.id || '') : (resolveAccountRefId(refText) || refText);
+                    if (!id || seenIds.has(id)) continue;
+                    seenIds.add(id);
+                    targets.push({ id, acc: acc || null });
+                }
+                if (targets.length === 0) {
+                    throw Object.assign(new Error('请至少选择一个在线账号'), { statusCode: 400, code: 'NO_ACCOUNT_SELECTED' });
+                }
+            } else {
+                for (const acc of storedAccounts) {
+                    const id = String(acc?.id || '');
+                    if (!id || seenIds.has(id)) continue;
+                    const w = workers[id];
+                    if (w && w.status?.connection?.connected && !w.stopping && !w.terminalHandled) {
+                        seenIds.add(id);
+                        targets.push({ id, acc });
+                    }
+                }
+                if (targets.length === 0) {
+                    throw Object.assign(new Error('当前没有在线账号，请先启动并登录至少一个账号'), { statusCode: 400, code: 'NO_ONLINE_ACCOUNTS' });
+                }
+            }
+
+            const results: any[] = [];
+            let onlineDispatched = 0;
+            for (const target of targets) {
+                const { id: accountId, acc } = target;
+                if (!acc) {
+                    results.push({
+                        accountId,
+                        accountName: accountId,
+                        nick: '',
+                        platform: '',
+                        ok: false,
+                        status: 'skipped',
+                        code,
+                        items: [],
+                        message: '',
+                        errorCode: 0,
+                        error: '账号不存在',
+                        outcomeUnknown: false,
+                    });
+                    continue;
+                }
+                const w = workers[accountId];
+                const accountName = String(acc.name || acc.nick || w?.status?.status?.name || accountId).trim();
+                const nick = String(acc.nick || w?.status?.status?.name || '').trim();
+                const normalizedPlatform = String(acc.platform || 'qq').trim().toLowerCase();
+                const platform = (normalizedPlatform === 'wx' || normalizedPlatform === 'wechat') ? 'wx' : 'qq';
+                const isOnline = Boolean(w && w.status?.connection?.connected && !w.stopping && !w.terminalHandled);
+                if (!isOnline) {
+                    results.push({
+                        accountId,
+                        accountName,
+                        nick,
+                        platform,
+                        ok: false,
+                        status: 'skipped',
+                        code,
+                        items: [],
+                        message: '',
+                        errorCode: 0,
+                        error: '账号未在线，已跳过',
+                        outcomeUnknown: false,
+                    });
+                    continue;
+                }
+                if (onlineDispatched > 0) {
+                    await new Promise(resolve => setTimeout(resolve, 200));
+                }
+                onlineDispatched++;
+                try {
+                    const res = await callWorkerApi(accountId, 'redeemGiftCode', code);
+                    results.push({
+                        accountId,
+                        accountName,
+                        nick,
+                        platform,
+                        ok: Boolean(res?.ok),
+                        status: res?.status || (res?.ok ? 'succeeded' : 'failed'),
+                        code: String(res?.code || code),
+                        items: Array.isArray(res?.items) ? res.items : [],
+                        message: String(res?.message || ''),
+                        errorCode: Number(res?.errorCode) || 0,
+                        error: String(res?.error || ''),
+                        outcomeUnknown: Boolean(res?.outcomeUnknown),
+                    });
+                } catch (err: any) {
+                    const outcomeUnknown = Boolean(err?.outcomeUnknown);
+                    results.push({
+                        accountId,
+                        accountName,
+                        nick,
+                        platform,
+                        ok: false,
+                        status: outcomeUnknown ? 'unknown' : 'failed',
+                        code,
+                        items: [],
+                        message: '',
+                        errorCode: Number(err?.code) || 0,
+                        error: String(err?.errorMessage || err?.error_message || err?.message || '兑换请求失败').trim() || '兑换请求失败',
+                        outcomeUnknown,
+                    });
+                }
+            }
+
+            const succeeded = results.filter(r => r.ok).length;
+            const skipped = results.filter(r => r.status === 'skipped').length;
+            const failed = results.length - succeeded - skipped;
+            return {
+                code,
+                redeemedAt: Date.now(),
+                total: results.length,
+                succeeded,
+                failed,
+                skipped,
+                results,
+            };
         },
     };
 }

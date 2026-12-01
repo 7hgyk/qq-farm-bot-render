@@ -44,8 +44,20 @@ function ensureDataDir(): string {
     return dir;
 }
 
-function getDataFile(filename: string): string {
-    return path.join(getDataDir(), filename);
+function getDataFile(...segments: string[]): string {
+    return path.join((module.exports.getDataDir || getDataDir)(), ...segments);
+}
+
+function getGameConfigOverlayDir(): string {
+    return path.join((module.exports.getDataDir || getDataDir)(), 'game-config-sync');
+}
+
+function resolveGameConfigFile(...segments: string[]): string {
+    const overlayPath = path.join(getGameConfigOverlayDir(), ...segments);
+    if (fs.existsSync(overlayPath)) {
+        return overlayPath;
+    }
+    return getResourcePath('gameConfig', ...segments);
 }
 
 function getShareFilePath(): string {
@@ -60,5 +72,7 @@ module.exports = {
     getDataDir,
     getDataFile,
     ensureDataDir,
+    getGameConfigOverlayDir,
+    resolveGameConfigFile,
     getShareFilePath,
 };

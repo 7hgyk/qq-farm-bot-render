@@ -1,15 +1,15 @@
 import type { SellConditionContext } from './sell-conditions';
-import shopGoodsConfig from '../gameConfig/Goods.json';
+import bundledShopGoodsConfig from '../gameConfig/Goods.json';
 
 export {};
 /**
  * 游戏配置数据模块
- * 从 gameConfig 目录加载配置数据
+ * 从 gameConfig 目录加载配置数据（优先读取运行期同步覆盖层）
  */
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { getResourcePath } = require('./runtime-paths');
+const { getResourcePath, getGameConfigOverlayDir, resolveGameConfigFile } = require('./runtime-paths');
 const { isSellConditionSatisfied } = require('./sell-conditions');
 
 interface RoleLevelItem {
@@ -148,8 +148,9 @@ const fruitToPlant = new Map<number, PlantItem>();
 let itemInfoConfig: ItemInfo[] | null = null;
 const itemInfoMap = new Map<number, ItemInfo>();
 const seedItemMap = new Map<number, ItemInfo>();
-const shopGoodsMap = new Map(shopGoodsConfig.map(goods => [goods.id, goods]));
+const shopGoodsMap = new Map<number, any>(bundledShopGoodsConfig.map(goods => [goods.id, goods]));
 const itemImageIds = new Set<number>();
+const mutantImageIds = new Set<number>();
 const iconImageIds = new Map<string, number>();
 const assetImageIds = new Map<string, number>();
 let landConfig: LandConfigItem[] | null = null;
@@ -175,12 +176,22 @@ function getLandCoordinateKey(gridX: number, gridY: number): string {
 /**
  * 加载配置文件
  */
+function scanPngIds(dir: string, target: Set<number>): void {
+    if (!dir || !fs.existsSync(dir)) return;
+    for (const filename of fs.readdirSync(dir)) {
+        if (/^[1-9]\d*\.png$/i.test(filename)) {
+            target.add(Number(filename.slice(0, -4)));
+        }
+    }
+}
+
 function loadConfigs(): void {
     const configDir = getResourcePath('gameConfig');
+    const overlayDir = getGameConfigOverlayDir();
 
     // 加载等级经验配置
     try {
-        const roleLevelPath = path.join(configDir, 'RoleLevel.json');
+        const roleLevelPath = resolveGameConfigFile('RoleLevel.json');
         if (fs.existsSync(roleLevelPath)) {
             roleLevelConfig = JSON.parse(fs.readFileSync(roleLevelPath, 'utf8'));
             levelExpTable = [];
@@ -195,7 +206,7 @@ function loadConfigs(): void {
 
     // 加载植物配置
     try {
-        const plantPath = path.join(configDir, 'Plant.json');
+        const plantPath = resolveGameConfigFile('Plant.json');
         if (fs.existsSync(plantPath)) {
             plantConfig = JSON.parse(fs.readFileSync(plantPath, 'utf8'));
             plantMap.clear();
@@ -218,7 +229,7 @@ function loadConfigs(): void {
 
     // 加载物品配置（含种子/果实价格）
     try {
-        const itemInfoPath = path.join(configDir, 'ItemInfo.json');
+        const itemInfoPath = resolveGameConfigFile('ItemInfo.json');
         if (fs.existsSync(itemInfoPath)) {
             itemInfoConfig = JSON.parse(fs.readFileSync(itemInfoPath, 'utf8'));
             itemInfoMap.clear();
@@ -245,7 +256,7 @@ function loadConfigs(): void {
 
     // 加载土地网格配置（多格作物布局）
     try {
-        const landPath = path.join(configDir, 'Land.json');
+        const landPath = resolveGameConfigFile('Land.json');
         if (fs.existsSync(landPath)) {
             landConfig = JSON.parse(fs.readFileSync(landPath, 'utf8'));
             landConfigMap.clear();
@@ -265,7 +276,7 @@ function loadConfigs(): void {
     }
 
     try {
-        const mutantPath = path.join(configDir, 'MutantEffect.json');
+        const mutantPath = resolveGameConfigFile('MutantEffect.json');
         if (fs.existsSync(mutantPath)) {
             mutantEffectConfig = JSON.parse(fs.readFileSync(mutantPath, 'utf8'));
             mutantEffectMap.clear();
@@ -281,7 +292,7 @@ function loadConfigs(): void {
     }
 
     try {
-        const illustratedPath = path.join(configDir, 'Illustrated.json');
+        const illustratedPath = resolveGameConfigFile('Illustrated.json');
         if (fs.existsSync(illustratedPath)) {
             illustratedConfig = JSON.parse(fs.readFileSync(illustratedPath, 'utf8'));
             illustratedItemMap.clear();
@@ -296,7 +307,7 @@ function loadConfigs(): void {
     }
 
     try {
-        const buffPath = path.join(configDir, 'BuffCfg.json');
+        const buffPath = resolveGameConfigFile('BuffCfg.json');
         if (fs.existsSync(buffPath)) {
             buffConfig = JSON.parse(fs.readFileSync(buffPath, 'utf8'));
             buffConfigMap.clear();
@@ -310,15 +321,33 @@ function loadConfigs(): void {
         console.warn('[配置] 加载 BuffCfg.json 失败:', e.message);
     }
 
+    // 加载商品配置（支持运行时覆盖层更新）
+    try {
+        const goodsPath = resolveGameConfigFile('Goods.json');
+        const goodsList = fs.existsSync(goodsPath)
+            ? JSON.parse(fs.readFileSync(goodsPath, 'utf8'))
+            : bundledShopGoodsConfig;
+        if (Array.isArray(goodsList)) {
+            shopGoodsMap.clear();
+            for (const goods of goodsList) {
+                const gid = Number(goods && goods.id) || 0;
+                if (gid > 0) shopGoodsMap.set(gid, goods);
+            }
+        }
+    } catch (e: any) {
+        console.warn('[配置] 加载 Goods.json 失败:', e.message);
+    }
+
     // 图片目录只在加载配置时扫描，避免列表请求为每个物品反复访问磁盘。
     itemImageIds.clear();
+    mutantImageIds.clear();
     iconImageIds.clear();
     assetImageIds.clear();
     try {
-        const imageDir = path.join(configDir, 'seed_images_named', 'seed_images');
-        for (const filename of fs.readdirSync(imageDir)) {
-            if (/^[1-9]\d*\.png$/.test(filename)) itemImageIds.add(Number(filename.slice(0, -4)));
-        }
+        scanPngIds(path.join(configDir, 'seed_images_named', 'seed_images'), itemImageIds);
+        scanPngIds(path.join(overlayDir, 'seed_images_named', 'seed_images'), itemImageIds);
+        scanPngIds(path.join(configDir, 'seed_images_named', 'mutant'), mutantImageIds);
+        scanPngIds(path.join(overlayDir, 'seed_images_named', 'mutant'), mutantImageIds);
         for (const item of itemInfoMap.values()) {
             if (!itemImageIds.has(item.id)) continue;
             const icon = getItemImageKey(item, 'icon_res');
@@ -729,8 +758,24 @@ function getMutantDisplayPlantId(plantId: number | string, mutantIds: Array<numb
 // 启动时加载配置
 loadConfigs();
 
+function getGameConfigStats() {
+    return {
+        plants: plantMap.size,
+        items: itemInfoMap.size,
+        seeds: seedItemMap.size,
+        fruits: getAllFruits().length,
+        illustrated: illustratedItemMap.size,
+        mutants: mutantEffectMap.size,
+        buffs: buffConfigMap.size,
+        goods: shopGoodsMap.size,
+        images: itemImageIds.size,
+        mutantImages: mutantImageIds.size,
+    };
+}
+
 module.exports = {
     loadConfigs,
+    getGameConfigStats,
     getAllPlants,
     getAllSeeds,
     // 等级经验

@@ -57,6 +57,8 @@ module.exports = {
     setAutoRelogin: globalConfig.setAutoRelogin,
     getOfflineReminder: globalConfig.getOfflineReminder,
     setOfflineReminder: globalConfig.setOfflineReminder,
+    getSmtp: globalConfig.getSmtp,
+    setSmtp: globalConfig.setSmtp,
 
     // Accounts
     getAccounts: accounts.getAccounts,
