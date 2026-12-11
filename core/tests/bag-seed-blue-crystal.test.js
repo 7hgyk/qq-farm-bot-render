@@ -13,7 +13,6 @@ const {
 const {
     resolveEffectiveSeedLandTypes,
     resolveSeedLandTypes,
-    rankLayoutsByBlueCrystal,
 } = require('../dist/services/farm/planting');
 
 test('背包种子仅种蓝晶土地默认开启', () => {
@@ -69,36 +68,3 @@ test('单独种子的土地配置解析：空数组与全选都等于不限制',
     assert.deepEqual(resolveSeedLandTypes({ 1: ['blue-crystal'] }, 1), ['blue-crystal']);
 });
 
-test('2x2 布局按蓝晶数量降序，凑不出四方福地时选蓝晶最多的地块', () => {
-    // 地块类型：1-4 全蓝晶（可组成四方福地），5/6/7/8 三蓝一普通，9-12 全普通
-    const landTypeById = new Map([
-        [1, 'blue-crystal'], [2, 'blue-crystal'], [3, 'blue-crystal'], [4, 'blue-crystal'],
-        [5, 'blue-crystal'], [6, 'blue-crystal'], [7, 'blue-crystal'], [8, 'normal'],
-        [9, 'normal'], [10, 'normal'], [11, 'normal'], [12, 'normal'],
-    ]);
-    const layouts = [
-        { anchorLandId: 1, landIds: [1, 2, 3, 4] },
-        { anchorLandId: 5, landIds: [5, 6, 7, 8] },
-        { anchorLandId: 9, landIds: [9, 10, 11, 12] },
-    ];
-    const ranked = rankLayoutsByBlueCrystal(layouts, landTypeById);
-    assert.deepEqual(ranked.map(item => item.anchorLandId), [1, 5], '全是普通土的地块被剔除');
-});
-
-test('蓝晶最多个数相同时按锚点地块序号稳定排序', () => {
-    const landTypeById = new Map([
-        [1, 'blue-crystal'], [2, 'blue-crystal'], [3, 'normal'], [4, 'normal'],
-        [5, 'blue-crystal'], [6, 'blue-crystal'], [7, 'normal'], [8, 'normal'],
-    ]);
-    const layouts = [
-        { anchorLandId: 5, landIds: [5, 6, 7, 8] },
-        { anchorLandId: 1, landIds: [1, 2, 3, 4] },
-    ];
-    const ranked = rankLayoutsByBlueCrystal(layouts, landTypeById);
-    assert.deepEqual(ranked.map(item => item.anchorLandId), [1, 5]);
-});
-
-test('没有土地类型表时 2x2 蓝晶优先直接返回空，保持不误种', () => {
-    assert.deepEqual(rankLayoutsByBlueCrystal([{ anchorLandId: 1, landIds: [1, 2, 3, 4] }], undefined), []);
-    assert.deepEqual(rankLayoutsByBlueCrystal([{ anchorLandId: 1, landIds: [1, 2, 3, 4] }], new Map()), []);
-});
