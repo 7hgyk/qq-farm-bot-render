@@ -398,10 +398,16 @@ async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number,
         const pending2x2 = plantingOrder.some((seed: any) => toNum(seed && seed.count) > 0
             && Math.max(1, toNum(seed && seed.plantSize) || getPlantSizeBySeedId(seed && seed.seedId)) > 1);
         if (pending2x2) {
+            const pendingSeed = plantingOrder.find((seed: any) => toNum(seed && seed.count) > 0
+                && Math.max(1, toNum(seed && seed.plantSize) || getPlantSizeBySeedId(seed && seed.seedId)) > 1);
             const blueEmptyIds = filterLandIdsByTypes(remainingLandIds, landTypeById, ['blue-crystal']);
             const blueAllIds = filterLandIdsByTypes(allUnlockedLandIds, landTypeById, ['blue-crystal']);
-            const preReservation = selectFutureLayoutReservation(blueEmptyIds, blueAllIds, 2, {});
+            const preReservation = selectFutureLayoutReservation(blueEmptyIds, blueAllIds, 2, {
+                // 记住挑中的四方福地，几轮之间不要换位置。
+                registered: pendingSeed ? getRegisteredLayout(pendingSeed.seedId) : null,
+            });
             if (preReservation && preReservation.reservedLandIds.length > 0) {
+                if (pendingSeed) registerLayout(pendingSeed.seedId, preReservation.layout);
                 heldLandIds = [...preReservation.reservedLandIds];
                 const heldSet = new Set<number>(heldLandIds);
                 remainingLandIds = remainingLandIds.filter((id: number) => !heldSet.has(id));
@@ -469,13 +475,17 @@ async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number,
                     reservedLandIds: reservation.reservedLandIds,
                     targetLandIds: reservation.layout.landIds,
                 });
+            } else if (plantSize > 1 && heldLandIds.length > 0) {
+                // 作物一定会成熟，四方福地迟早会空出来：这轮先不种，
+                // 预留的空地继续保持空闲（已计入 deferredLandIds），等整组空了一起种。
+                log('种植', `背包种子 ${seed.name} ${reason}，等蓝晶四方福地空出后整组种下（预留空地 ${heldLandIds.join(',')}）`, {
+                    module: 'farm', event: '种植种子', result: 'wait_blue_layout', strategy: 'bag_priority',
+                    seedId: seed.seedId, plantSize, emptyCount: remainingLandIds.length,
+                    landTypes: seed.landTypes || null, allowedCount: allowedLandIds.length,
+                    reservedLandIds: heldLandIds,
+                });
+                heldLandIds = [];
             } else {
-                if (plantSize > 1 && heldLandIds.length > 0) {
-                    // 这块蓝晶地实在凑不齐四方福地，把预留的空地还给第二优先策略，别一直空着。
-                    remainingLandIds = [...new Set<number>([...remainingLandIds, ...heldLandIds])];
-                    heldLandIds.forEach((id: number) => deferredLandIds.delete(id));
-                    heldLandIds = [];
-                }
                 log('种植', `背包种子 ${seed.name} ${reason}，已跳过`, {
                     module: 'farm', event: '种植种子', result: 'skip_no_layout', strategy: 'bag_priority',
                     seedId: seed.seedId, plantSize, emptyCount: remainingLandIds.length,
