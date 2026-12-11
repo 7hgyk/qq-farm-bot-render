@@ -269,6 +269,27 @@ function resolveSeedLandTypes(bagSeedLandTypes: any, seedId: any): string[] | nu
 }
 
 /**
+ * 2x2 布局的蓝晶优先排序：先按布局内蓝晶土地数量降序，再按锚点地块序号稳定排序。
+ * 完全没有蓝晶土地的布局直接剔除——宁可这轮不种，也不把整块空地让给它。
+ */
+function rankLayoutsByBlueCrystal(layouts: any[], landTypeById?: Map<number, string>): any[] {
+    if (!landTypeById || landTypeById.size === 0) return [];
+    const scored = (Array.isArray(layouts) ? layouts : []).map((layout: any) => {
+        const landIds: number[] = Array.isArray(layout?.landIds) ? layout.landIds : [];
+        let blue = 0;
+        for (const id of landIds) {
+            if (landTypeById.get(toNum(id)) === 'blue-crystal') blue += 1;
+        }
+        return { layout, blue, anchor: toNum(layout?.anchorLandId) };
+    });
+    scored.sort((a: any, b: any) => {
+        if (b.blue !== a.blue) return b.blue - a.blue;
+        return a.anchor - b.anchor;
+    });
+    return scored.filter((item: any) => item.blue > 0).map((item: any) => item.layout);
+}
+
+/**
  * 背包种子的最终土地限制：单种子显式配置优先，其次全局「仅蓝晶」，都没有则不限制。
  * 拿不到土地类型表时一律不限制，避免整轮种不下去。
  */
@@ -315,7 +336,9 @@ async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number,
     const allBagSeeds = (Array.isArray(bagSeeds) ? bagSeeds : []);
     
     const stateLevel = toNum(state && state.level);
-    const normalizedSeeds = allBagSeeds.map((seed: any) => ({
+    const normalizedSeeds = allBagSeeds.map((seed: any) => {
+        const explicitLandTypes = landTypeAvailable ? resolveSeedLandTypes(bagSeedLandTypes, seed && seed.seedId) : null;
+        return {
         seedId: seed.seedId,
         name: seed.name,
         count: toNum(seed && seed.count),
@@ -323,11 +346,13 @@ async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number,
         plantSize: Math.max(1, toNum(seed && seed.plantSize) || getPlantSizeBySeedId(seed && seed.seedId)),
         // 拿不到土地类型时按不限制处理，避免整轮种不下去。
         landTypes: resolveEffectiveSeedLandTypes(
-            resolveSeedLandTypes(bagSeedLandTypes, seed && seed.seedId),
+            explicitLandTypes,
             blueCrystalOnly,
             landTypeAvailable,
         ),
-    }));
+        explicitLandTypes,
+        };
+    });
     // log('种植', `背包种子原始: ${normalizedSeeds.map((s: any) => `${s.name}(${s.seedId})x${s.count},lv${s.requiredLevel},size${s.plantSize}`).join('; ')}`, {
     //     module: 'farm', event: '种植种子', result: 'bag_raw', priority: priorityList, stateLevel,
     // });
@@ -390,13 +415,22 @@ async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number,
         if (remainingLandIds.length === 0 || !fallbackAllowed || pacing.deferred) break;
 
         const plantSize = Math.max(1, toNum(seed && seed.plantSize) || getPlantSizeBySeedId(seed.seedId));
+        // 2x2 种子在「仅蓝晶」模式下不强求整块都是蓝晶：凑不出四方福地时，
+        // 退而落在含蓝晶土地最多的那块，宁可不含蓝晶的地块留给第二优先策略。
+        const relaxedBlueLayout = blueCrystalOnly && !seed.explicitLandTypes && plantSize > 1;
         // 受限种子只在命中类型的空地上装箱；未命中的空地留给后续种子或第二优先策略。
-        const allowedLandIds: number[] = seed.landTypes
-            ? filterLandIdsByTypes(remainingLandIds, landTypeById, seed.landTypes)
-            : remainingLandIds;
-        const allLayouts: PlantingLayout[] = buildPlantingLayouts(allowedLandIds, plantSize);
+        const allowedLandIds: number[] = relaxedBlueLayout
+            ? remainingLandIds
+            : (seed.landTypes
+                ? filterLandIdsByTypes(remainingLandIds, landTypeById, seed.landTypes)
+                : remainingLandIds);
+        const allLayouts: PlantingLayout[] = relaxedBlueLayout
+            ? rankLayoutsByBlueCrystal(buildPlantingLayouts(allowedLandIds, plantSize), landTypeById)
+            : buildPlantingLayouts(allowedLandIds, plantSize);
         const layouts: PlantingLayout[] = selectNonOverlappingLayouts(allLayouts, toNum(seed.count));
-        const scopeLog = seed.landTypes ? ` 限${formatFertilizerLandTypes(seed.landTypes).join('/')}=${allowedLandIds.length}` : '';
+        const scopeLog = relaxedBlueLayout
+            ? ` 蓝晶优先(2x2)=${allLayouts.length}/候选地块${allowedLandIds.length}`
+            : (seed.landTypes ? ` 限${formatFertilizerLandTypes(seed.landTypes).join('/')}=${allowedLandIds.length}` : '');
         log('种植', `背包种子 ${seed.name}(${seed.seedId}) size=${plantSize} count=${seed.count} 剩余=${remainingLandIds.length}${scopeLog} allLayouts=${allLayouts.length} selected=${layouts.length}`, {
             module: 'farm', event: '种植种子', result: 'layout_check', strategy: 'bag_priority',
             seedId: seed.seedId, plantSize, count: seed.count, emptyCount: remainingLandIds.length,
@@ -1273,6 +1307,7 @@ module.exports = {
     sortBagSeedsForPlanting,
     resolveSeedLandTypes,
     resolveEffectiveSeedLandTypes,
+    rankLayoutsByBlueCrystal,
     plantFromBagSeeds,
     findBestSeed,
     getAvailableSeeds,
