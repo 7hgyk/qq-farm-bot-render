@@ -93,6 +93,8 @@ export interface AccountConfig {
   bagSeedPriority: number[];
   /** 是否为明确排在前面的多格背包种子保留尚未连成布局的空地。 */
   bagSeedMultiLandReservationEnabled: boolean;
+  /** 背包种子只种在蓝晶土地上（默认开启，蓝晶土地才触发新藏品异变）。 */
+  bagSeedBlueCrystalOnly: boolean;
   /** seedId -> 允许种植的土地类型。缺 key 视为不限制。 */
   bagSeedLandTypes: Record<string, FertilizerLandType[]>;
   bagSeedFallbackStrategy: BagSeedFallbackStrategy;

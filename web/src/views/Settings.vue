@@ -307,7 +307,8 @@ const localStrategySettings = ref({
   plantingStrategy: 'max_exp',
   preferredSeedId: 0,
   bagSeedPriority: [] as number[],
-  bagSeedMultiLandReservationEnabled: false,
+  bagSeedMultiLandReservationEnabled: true,
+  bagSeedBlueCrystalOnly: true,
   bagSeedLandTypes: {} as Record<string, string[]>,
   bagSeedFallbackStrategy: 'level',
   stealDelaySeconds: 0,
@@ -780,6 +781,7 @@ function syncLocalStrategySettings() {
       preferredSeedId: settings.value.preferredSeedId,
       bagSeedPriority: settings.value.bagSeedPriority ?? [],
       bagSeedMultiLandReservationEnabled: !!settings.value.bagSeedMultiLandReservationEnabled,
+      bagSeedBlueCrystalOnly: settings.value.bagSeedBlueCrystalOnly !== false,
       bagSeedLandTypes: settings.value.bagSeedLandTypes ?? {},
       bagSeedFallbackStrategy: settings.value.bagSeedFallbackStrategy ?? 'level',
       stealDelaySeconds: settings.value.stealDelaySeconds ?? 0,
@@ -2067,8 +2069,17 @@ onBeforeUnmount(() => {
                   label="为高优先级多格种子预留土地"
                 />
                 <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                  开启后可能暂时留空部分土地，直到明确排在前面的多格种子凑齐连续布局。默认关闭。
+                  开启后可能暂时留空部分土地，直到明确排在前面的多格种子凑齐连续布局。默认开启。
                 </p>
+                <div class="mt-3 border-t border-gray-200 pt-3 dark:border-gray-700">
+                  <BaseSwitch
+                    v-model="localStrategySettings.bagSeedBlueCrystalOnly"
+                    label="背包种子仅种植蓝晶土地"
+                  />
+                  <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    新藏品只在蓝晶土地触发异变，开启后背包种子只落到蓝晶空地；单个种子单独配了土地类型时以其为准。默认开启。
+                  </p>
+                </div>
               </div>
               <div class="border border-amber-200 rounded-lg bg-amber-50/70 p-3 space-y-3 dark:border-amber-800/50 dark:bg-amber-900/20">
                 <div class="flex flex-wrap items-start justify-between gap-3">

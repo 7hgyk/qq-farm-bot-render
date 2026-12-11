@@ -332,6 +332,7 @@ function createDataProvider(options: DataProviderOptions) {
                 'emailClaimHour',
                 'bagSeedPriority',
                 'bagSeedMultiLandReservationEnabled',
+                'bagSeedBlueCrystalOnly',
                 'bagSeedLandTypes',
                 'bagSeedFallbackStrategy',
                 'autoAcceptFriendMinLevel',

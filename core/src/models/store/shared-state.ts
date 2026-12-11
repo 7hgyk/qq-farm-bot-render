@@ -135,6 +135,7 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
     emailClaimHour: 10,
     bagSeedPriority: [],
     bagSeedMultiLandReservationEnabled: true,
+    bagSeedBlueCrystalOnly: true,
     bagSeedLandTypes: {},
     bagSeedFallbackStrategy: 'max_exp',
     autoAcceptFriendMinLevel: 0,
@@ -347,6 +348,9 @@ function cloneAccountConfig(base: Partial<AccountConfig> = DEFAULT_ACCOUNT_CONFI
         bagSeedMultiLandReservationEnabled: base.bagSeedMultiLandReservationEnabled !== undefined
             ? !!base.bagSeedMultiLandReservationEnabled
             : DEFAULT_ACCOUNT_CONFIG.bagSeedMultiLandReservationEnabled,
+        bagSeedBlueCrystalOnly: base.bagSeedBlueCrystalOnly !== undefined
+            ? !!base.bagSeedBlueCrystalOnly
+            : DEFAULT_ACCOUNT_CONFIG.bagSeedBlueCrystalOnly,
         bagSeedLandTypes: normalizeBagSeedLandTypes(base.bagSeedLandTypes),
         bagSeedFallbackStrategy: normalizeBagSeedFallbackStrategy(base.bagSeedFallbackStrategy),
         autoAcceptFriendMinLevel: normalizeAutoAcceptFriendMinLevel(base.autoAcceptFriendMinLevel, DEFAULT_ACCOUNT_CONFIG.autoAcceptFriendMinLevel),
@@ -490,6 +494,10 @@ function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accoun
 
     if (src.bagSeedMultiLandReservationEnabled !== undefined && src.bagSeedMultiLandReservationEnabled !== null) {
         cfg.bagSeedMultiLandReservationEnabled = !!src.bagSeedMultiLandReservationEnabled;
+    }
+
+    if (src.bagSeedBlueCrystalOnly !== undefined && src.bagSeedBlueCrystalOnly !== null) {
+        cfg.bagSeedBlueCrystalOnly = !!src.bagSeedBlueCrystalOnly;
     }
 
     if (src.bagSeedLandTypes !== undefined && src.bagSeedLandTypes !== null) {

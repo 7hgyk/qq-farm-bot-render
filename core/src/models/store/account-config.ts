@@ -115,6 +115,7 @@ function getConfigSnapshot(accountId?: unknown): AccountConfig & { ui: typeof gl
         emailClaimHour: normalizeEmailClaimHour(cfg.emailClaimHour, sharedState.DEFAULT_ACCOUNT_CONFIG.emailClaimHour),
         bagSeedPriority: [...(cfg.bagSeedPriority || [])],
         bagSeedMultiLandReservationEnabled: !!cfg.bagSeedMultiLandReservationEnabled,
+        bagSeedBlueCrystalOnly: !!cfg.bagSeedBlueCrystalOnly,
         bagSeedLandTypes: cloneBagSeedLandTypes(cfg.bagSeedLandTypes),
         bagSeedFallbackStrategy: cfg.bagSeedFallbackStrategy,
         autoAcceptFriendMinLevel: cfg.autoAcceptFriendMinLevel,
@@ -260,6 +261,10 @@ function applyConfigSnapshot(snapshot: Record<string, any> | undefined, options:
         next.bagSeedMultiLandReservationEnabled = !!cfg.bagSeedMultiLandReservationEnabled;
     }
 
+    if (cfg.bagSeedBlueCrystalOnly !== undefined && cfg.bagSeedBlueCrystalOnly !== null) {
+        next.bagSeedBlueCrystalOnly = !!cfg.bagSeedBlueCrystalOnly;
+    }
+
     if (cfg.bagSeedLandTypes !== undefined && cfg.bagSeedLandTypes !== null) {
         next.bagSeedLandTypes = normalizeBagSeedLandTypes(cfg.bagSeedLandTypes);
     }
@@ -326,6 +331,10 @@ function getBagSeedPriority(accountId?: unknown): number[] {
 
 function getBagSeedMultiLandReservationEnabled(accountId?: unknown): boolean {
     return !!getAccountConfigSnapshot(accountId).bagSeedMultiLandReservationEnabled;
+}
+
+function getBagSeedBlueCrystalOnly(accountId?: unknown): boolean {
+    return !!getAccountConfigSnapshot(accountId).bagSeedBlueCrystalOnly;
 }
 
 function getBagSeedLandTypes(accountId?: unknown): Record<string, FertilizerLandType[]> {
@@ -527,6 +536,7 @@ module.exports = {
     getPlantingStrategy,
     getBagSeedPriority,
     getBagSeedMultiLandReservationEnabled,
+    getBagSeedBlueCrystalOnly,
     getBagSeedLandTypes,
     getBagSeedFallbackStrategy,
     getIntervals,
