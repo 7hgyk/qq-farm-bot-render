@@ -268,6 +268,16 @@ function resolveSeedLandTypes(bagSeedLandTypes: any, seedId: any): string[] | nu
     return types;
 }
 
+/**
+ * 背包种子的最终土地限制：单种子显式配置优先，其次全局「仅蓝晶」，都没有则不限制。
+ * 拿不到土地类型表时一律不限制，避免整轮种不下去。
+ */
+function resolveEffectiveSeedLandTypes(explicitTypes: string[] | null, blueCrystalOnly: boolean, landTypeAvailable: boolean): string[] | null {
+    if (!landTypeAvailable) return null;
+    if (explicitTypes && explicitTypes.length > 0) return explicitTypes;
+    return blueCrystalOnly ? ['blue-crystal'] : null;
+}
+
 async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number, string>, options: {
     propagateErrors?: boolean;
     allUnlockedLandIds?: number[];
@@ -312,9 +322,11 @@ async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number,
         requiredLevel: toNum(seed && seed.requiredLevel),
         plantSize: Math.max(1, toNum(seed && seed.plantSize) || getPlantSizeBySeedId(seed && seed.seedId)),
         // 拿不到土地类型时按不限制处理，避免整轮种不下去。
-        landTypes: landTypeAvailable
-            ? (resolveSeedLandTypes(bagSeedLandTypes, seed && seed.seedId) || (blueCrystalOnly ? ['blue-crystal'] : null))
-            : null,
+        landTypes: resolveEffectiveSeedLandTypes(
+            resolveSeedLandTypes(bagSeedLandTypes, seed && seed.seedId),
+            blueCrystalOnly,
+            landTypeAvailable,
+        ),
     }));
     // log('种植', `背包种子原始: ${normalizedSeeds.map((s: any) => `${s.name}(${s.seedId})x${s.count},lv${s.requiredLevel},size${s.plantSize}`).join('; ')}`, {
     //     module: 'farm', event: '种植种子', result: 'bag_raw', priority: priorityList, stateLevel,
@@ -466,6 +478,28 @@ async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number,
         log('种植', `已按背包优先策略种植: ${usedSeedLogs.join('，')}`, {
             module: 'farm', event: '种植种子', result: 'ok', strategy: 'bag_priority', count: totalPlanted
         });
+    }
+
+    if (blueCrystalOnly) {
+        const blueEmpty = landTypeById
+            ? filterLandIdsByTypes(remainingLandIds, landTypeById, ['blue-crystal']).length
+            : 0;
+        const otherEmpty = remainingLandIds.length - blueEmpty;
+        if (otherEmpty > 0) {
+            // 非蓝晶空地必须交给第二优先策略，不能因为背包种子受限就空着。
+            log('种植', `背包种子仅种蓝晶土地：${otherEmpty} 块非蓝晶空地留给第二优先策略补种`, {
+                module: 'farm', event: '种植种子', result: 'bag_blue_crystal_handoff', strategy: 'bag_priority',
+                otherEmpty, blueEmpty,
+            });
+        }
+        const unlockedBlue = landTypeById
+            ? filterLandIdsByTypes(allUnlockedLandIds, landTypeById, ['blue-crystal']).length
+            : 0;
+        if (unlockedBlue === 0 && targetLandIds.length > 0) {
+            logWarn('种植', '当前没有已解锁的蓝晶土地，背包种子不会被种下；可关闭「背包种子仅种植蓝晶土地」或升级土地', {
+                module: 'farm', event: '种植种子', result: 'bag_blue_crystal_missing', strategy: 'bag_priority',
+            });
+        }
     }
 
     return {
@@ -1238,6 +1272,7 @@ module.exports = {
     getPlantingStrategyLabel,
     sortBagSeedsForPlanting,
     resolveSeedLandTypes,
+    resolveEffectiveSeedLandTypes,
     plantFromBagSeeds,
     findBestSeed,
     getAvailableSeeds,

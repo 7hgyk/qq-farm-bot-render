@@ -10,6 +10,10 @@ const {
     applyConfigSnapshot,
     getBagSeedBlueCrystalOnly,
 } = require('../dist/models/store/account-config');
+const {
+    resolveEffectiveSeedLandTypes,
+    resolveSeedLandTypes,
+} = require('../dist/services/farm/planting');
 
 test('背包种子仅种蓝晶土地默认开启', () => {
     assert.equal(DEFAULT_ACCOUNT_CONFIG.bagSeedBlueCrystalOnly, true);
@@ -42,4 +46,24 @@ test('未配置过该字段的老账号仍按默认打开处理', () => {
     } finally {
         delete globalConfig.accountConfigs[accountId];
     }
+});
+
+test('土地限制优先级：单种子显式配置 ＞ 全局仅蓝晶 ＞ 不限制', () => {
+    // 全局开启，种子没单独配 → 只种蓝晶
+    assert.deepEqual(resolveEffectiveSeedLandTypes(null, true, true), ['blue-crystal']);
+    // 全局开启，种子单独配了黑土 → 以单独配置为准
+    assert.deepEqual(resolveEffectiveSeedLandTypes(['black'], true, true), ['black']);
+    // 全局关闭 → 不限制
+    assert.equal(resolveEffectiveSeedLandTypes(null, false, true), null);
+    // 拿不到土地类型表 → 不限制，避免整轮种不下去
+    assert.equal(resolveEffectiveSeedLandTypes(null, true, false), null);
+    assert.equal(resolveEffectiveSeedLandTypes(['black'], true, false), null);
+});
+
+test('单独种子的土地配置解析：空数组与全选都等于不限制', () => {
+    const all = ['blue-crystal', 'purple-gold', 'gold', 'black', 'red', 'normal'];
+    assert.equal(resolveSeedLandTypes({}, 1), null);
+    assert.equal(resolveSeedLandTypes({ 1: [] }, 1), null);
+    assert.equal(resolveSeedLandTypes({ 1: all }, 1), null);
+    assert.deepEqual(resolveSeedLandTypes({ 1: ['blue-crystal'] }, 1), ['blue-crystal']);
 });
