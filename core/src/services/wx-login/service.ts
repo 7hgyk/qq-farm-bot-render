@@ -223,6 +223,10 @@ export class WxLoginService {
         if (!session.oauthCode) throw new Error('Waiting for scan authorization');
         const params = new URLSearchParams({ login_type: 'WX', code: session.oauthCode, state: 'web' });
         const callback = await request(`${CALLBACK_URL}?${params}`, session.cookies);
+        if (callback.status === 403) {
+            // 403 = 这个 oauth code 已经被兑换过、或已过期；只能重新扫码。
+            throw new Error('WeChat authorization callback failed (HTTP 403): oauth code 已使用或已过期，需要重新扫码');
+        }
         if (callback.status < 200 || callback.status >= 400) throw new Error(`WeChat authorization callback failed (HTTP ${callback.status})`);
         const nickname = extractNickname(callback.body);
         const openid = requiredCookie(session.cookies, 'openid');

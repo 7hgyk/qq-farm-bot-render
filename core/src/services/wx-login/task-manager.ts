@@ -23,6 +23,10 @@ export interface LoginTask {
     qr: Buffer;
     code?: string;
     pending?: Promise<void>;
+    /** 正在进行的换票（confirm）调用，供面板与自动重连共享，避免同一 code 被兑换两次。 */
+    confirming?: Promise<LoginTaskStatus>;
+    /** 正在进行的扫码状态查询，避免并发 poll 重复领取同一个 wx_code。 */
+    polling?: Promise<LoginTaskStatus>;
 }
 
 interface CodeCredential {
@@ -71,20 +75,29 @@ export class WxLoginTaskManager {
         const task = this.getTask(taskId);
         if (!task) throw new Error('Login task not found or expired');
         if (task.status === 'authorized' || task.status === 'ready_for_code') return task.status;
-        task.status = await this.service.poll(task.session);
-        if (task.status === 'cancelled' || task.status === 'expired') {
-            // 任务结束前保留二维码图片，路由层读取状态后自行销毁。
-        }
-        return task.status;
+        // 面板轮询和自动重连等待会同时查状态：并发时共用一次请求，
+        // 否则两边都可能领到同一个 wx_code，后面换票必有一次 403。
+        if (task.polling) return task.polling;
+        task.polling = this.service.poll(task.session)
+            .then(status => { task.status = status; return task.status; })
+            .finally(() => { task.polling = undefined; });
+        return task.polling;
     }
 
     async confirm(taskId: string): Promise<LoginTaskStatus> {
         const task = this.getTask(taskId);
         if (!task) throw new Error('Login task not found or expired');
+        // 已经换过票就直接返回，重复兑换只会拿到 403（微信 oauth code 一次性）。
+        if (task.status === 'ready_for_code') return task.status;
         if (task.status !== 'authorized') throw new Error('Waiting for scan authorization');
-        await this.service.confirm(task.session);
-        task.status = 'ready_for_code';
-        return task.status;
+        if (task.confirming) return task.confirming;
+        task.confirming = this.service.confirm(task.session)
+            .then(() => {
+                task.status = 'ready_for_code';
+                return task.status;
+            })
+            .finally(() => { task.confirming = undefined; });
+        return task.confirming;
     }
 
     /**
