@@ -223,11 +223,14 @@ export class WxLoginService {
         if (!session.oauthCode) throw new Error('Waiting for scan authorization');
         const params = new URLSearchParams({ login_type: 'WX', code: session.oauthCode, state: 'web' });
         const callback = await request(`${CALLBACK_URL}?${params}`, session.cookies);
-        if (callback.status === 403) {
-            // 403 = 这个 oauth code 已经被兑换过、或已过期；只能重新扫码。
-            throw new Error('WeChat authorization callback failed (HTTP 403): oauth code 已使用或已过期，需要重新扫码');
+        if (callback.status < 200 || callback.status >= 400) {
+            // 把服务端回包带上：403 可能只是 code 用过了，也可能是风控/参数问题，
+            // 没有 body 就只能瞎猜。日志里 code 只保留前 6 位。
+            const bodyHead = callback.body.toString('utf8').replace(/\s+/g, ' ').slice(0, 300);
+            const codeHead = String(session.oauthCode || '').slice(0, 6);
+            const reason = callback.status === 403 ? '（oauth code 已使用 / 已过期 / 风控拒绝）' : '';
+            throw new Error(`WeChat authorization callback failed (HTTP ${callback.status})${reason}: code=${codeHead}… body=${bodyHead || '(空)'}`);
         }
-        if (callback.status < 200 || callback.status >= 400) throw new Error(`WeChat authorization callback failed (HTTP ${callback.status})`);
         const nickname = extractNickname(callback.body);
         const openid = requiredCookie(session.cookies, 'openid');
         const accessToken = requiredCookie(session.cookies, 'accesstoken');

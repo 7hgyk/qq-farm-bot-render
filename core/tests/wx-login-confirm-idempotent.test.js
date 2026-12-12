@@ -65,3 +65,34 @@ test('未扫码时 confirm 仍然报等待授权，不会误发请求', async ()
     await assert.rejects(() => manager.confirm('task-1'), /Waiting for scan authorization/);
     assert.equal(calls, 0);
 });
+
+test('换票 403 时重新领取一次 code 并再试，成功则任务继续', async () => {
+    const manager = new WxLoginTaskManager();
+    seedTask(manager, 'authorized');
+    let confirmCalls = 0;
+    let pollCalls = 0;
+    manager.service.confirm = async () => {
+        confirmCalls += 1;
+        if (confirmCalls === 1) throw new Error('WeChat authorization callback failed (HTTP 403)');
+    };
+    manager.service.poll = async () => {
+        pollCalls += 1;
+        return 'authorized';
+    };
+
+    const status = await manager.confirm('task-1');
+    assert.equal(status, 'ready_for_code', '重试成功后任务应当可用');
+    assert.equal(confirmCalls, 2, '403 后应再换一次票');
+    assert.equal(pollCalls, 1, '应先重新领取扫码结果');
+});
+
+test('403 后重新领取不到授权时，仍抛回原始错误并保留信息', async () => {
+    const manager = new WxLoginTaskManager();
+    seedTask(manager, 'authorized');
+    manager.service.confirm = async () => {
+        throw new Error('WeChat authorization callback failed (HTTP 403) code=abcd… body={"msg":"used"}');
+    };
+    manager.service.poll = async () => 'expired';
+
+    await assert.rejects(() => manager.confirm('task-1'), /HTTP 403/);
+});

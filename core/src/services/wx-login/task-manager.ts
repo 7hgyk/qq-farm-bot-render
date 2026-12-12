@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { WxLoginService } from './service';
+const { createModuleLogger } = require('../logger');
 import type { ScanStatus, WxCredential, WxLoginSession } from './service';
 
 export { };
@@ -41,6 +42,8 @@ interface PublicQr {
 
 export const TASK_TTL_MS = 5 * 60 * 1000;
 const CODE_CREDENTIAL_TTL_MS = 10 * 60 * 1000;
+
+const log = createModuleLogger('wx-login');
 
 export class WxLoginTaskManager {
     readonly service = new WxLoginService();
@@ -91,12 +94,25 @@ export class WxLoginTaskManager {
         if (task.status === 'ready_for_code') return task.status;
         if (task.status !== 'authorized') throw new Error('Waiting for scan authorization');
         if (task.confirming) return task.confirming;
-        task.confirming = this.service.confirm(task.session)
-            .then(() => {
-                task.status = 'ready_for_code';
-                return task.status;
-            })
-            .finally(() => { task.confirming = undefined; });
+        task.confirming = (async () => {
+            try {
+                await this.service.confirm(task.session);
+            } catch (error: any) {
+                const message = String(error?.message || error);
+                log.warn(`扫码换票失败: ${message}`, { taskId: task.id });
+                if (!/HTTP 403/.test(message)) throw error;
+                // 403 常见于 code 已被消耗：清掉旧 code 重新领一次扫码结果，
+                // 拿到新 code 就再换一次票，避免整张二维码直接作废。
+                task.session.oauthCode = '';
+                const again = await this.service.poll(task.session);
+                task.status = again;
+                log.info(`403 后重新领取扫码结果: ${again}`, { taskId: task.id });
+                if (again !== 'authorized') throw error;
+                await this.service.confirm(task.session);
+            }
+            task.status = 'ready_for_code';
+            return task.status;
+        })().finally(() => { task.confirming = undefined; });
         return task.confirming;
     }
 
