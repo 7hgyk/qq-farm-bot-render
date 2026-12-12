@@ -11,6 +11,10 @@ const REFRESH_TOKEN_URL = 'https://yybadaccess.3g.qq.com/pc_yyb/pcyyb_refresh_to
 const USER_INFO_URL = 'https://yybadaccess.3g.qq.com/pc_yyb/pcyyb_get_user_info';
 const OAUTH_APP_ID = 'wxd44977328b36e647';
 const USER_AGENT = 'Mozilla/5.0';
+// 应用宝新版 pcyyb_oauth 网关（2026-12-11 起）校验官方客户端特征：
+// UA 带 YYBAppClient、Referer 指向扫码页、Cookie 带 guid 与 qimei36，缺一项就 -107 RC_NO_AUTH_ERR。
+const APPSTORE_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.7559.248 Safari/537.36 YYBAppClient/5.10.7600.6722';
+const APPSTORE_REFERER = 'https://open.weixin.qq.com/';
 const LOGIN_BUFFER_ACCESS_KEY = 'wgrdg373hy26ww2';
 
 export type ScanStatus = 'waiting' | 'scanned' | 'authorized' | 'cancelled' | 'expired';
@@ -18,6 +22,10 @@ export type ScanStatus = 'waiting' | 'scanned' | 'authorized' | 'cancelled' | 'e
 export interface WxLoginSession {
     cookies: Map<string, string>;
     uuid: string;
+    /** 每次会话独立的 32 位十六进制 state，回调必须原样带回（腾讯 2026-12-11 起校验）。 */
+    state?: string;
+    /** 36 位十六进制设备标识，回调以 Cookie qimei36 提交。 */
+    qimei36?: string;
     oauthCode?: string;
     openid?: string;
     nickname?: string;
@@ -61,7 +69,7 @@ function storeCookies(cookies: Map<string, string>, headers: Headers): void {
     }
 }
 
-async function request(url: string, cookies: Map<string, string>, init: RequestInit = {}, timeout = 35_000, options: { singleAttempt?: boolean } = {}): Promise<HttpResult> {
+async function request(url: string, cookies: Map<string, string>, init: RequestInit = {}, timeout = 35_000, options: { singleAttempt?: boolean; headers?: Record<string, string>; extraCookies?: Record<string, string> } = {}): Promise<HttpResult> {
     let currentUrl = url;
     let method = init.method || 'GET';
     let body = init.body;
@@ -69,6 +77,15 @@ async function request(url: string, cookies: Map<string, string>, init: RequestI
         const headers = new Headers(init.headers as any);
         headers.set('User-Agent', USER_AGENT);
         if (cookies.size) headers.set('Cookie', cookieHeader(cookies));
+        for (const [name, value] of Object.entries(options.headers || {})) {
+            if (name.toLowerCase() === 'user-agent') headers.set('User-Agent', value);
+            else headers.set(name, value);
+        }
+        if (options.extraCookies) {
+            const merged = new Map<string, string>(cookies);
+            for (const [name, value] of Object.entries(options.extraCookies)) merged.set(name, value);
+            headers.set('Cookie', cookieHeader(merged));
+        }
         // fetch 网络层失败时 requestWithFallback 会重试并按 IP 直连兜底，
         // 抛出的错误里带有 ENOTFOUND / ECONNRESET 这类真实原因。
         const response = await requestWithFallback(currentUrl, {
@@ -182,12 +199,14 @@ async function fetchUserInfo(
 export class WxLoginService {
     async createQrSession(): Promise<{ session: WxLoginSession; qr: Buffer }> {
         const cookies = new Map<string, string>();
+        const state = crypto.randomBytes(16).toString('hex');
+        const qimei36 = crypto.randomBytes(18).toString('hex');
         const params = new URLSearchParams({
             appid: OAUTH_APP_ID,
             redirect_uri: `${CALLBACK_URL}?login_type=WX`,
             response_type: 'code',
             scope: 'snsapi_login,snsapi_runtime_pcsdk',
-            state: 'web',
+            state,
             fast_login: '1',
             self_redirect: 'true',
         });
@@ -197,7 +216,7 @@ export class WxLoginService {
         if (!uuid) throw new Error('Unable to parse the WeChat QR session');
         const qr = await request(`${QR_IMAGE_BASE}${encodeURIComponent(uuid)}`, cookies);
         if (qr.status < 200 || qr.status >= 300) throw new Error(`Unable to download WeChat QR image (HTTP ${qr.status})`);
-        return { session: { cookies, uuid }, qr: qr.body };
+        return { session: { cookies, uuid, state, qimei36 }, qr: qr.body };
     }
 
     async poll(session: WxLoginSession): Promise<ScanStatus> {
@@ -222,9 +241,18 @@ export class WxLoginService {
 
     async confirm(session: WxLoginSession): Promise<{ openid: string; loginBuffer: string }> {
         if (!session.oauthCode) throw new Error('Waiting for scan authorization');
-        const params = new URLSearchParams({ login_type: 'WX', code: session.oauthCode, state: 'web' });
+        const state = String(session.state || '');
+        const params = new URLSearchParams({ login_type: 'WX', code: session.oauthCode, state: state || 'web' });
         // 换票是一次性动作：不许重试，否则服务端已消费、客户端再发一次必得 403。
-        const callback = await request(`${CALLBACK_URL}?${params}`, session.cookies, {}, 20_000, { singleAttempt: true });
+        // 新版网关还要求官方客户端特征：UA 带 YYBAppClient、Referer 与 guid/qimei36 Cookie。
+        const callback = await request(`${CALLBACK_URL}?${params}`, session.cookies, {}, 20_000, {
+            singleAttempt: true,
+            headers: { 'Referer': APPSTORE_REFERER, 'User-Agent': APPSTORE_USER_AGENT },
+            extraCookies: {
+                ...(state ? { guid: state } : {}),
+                ...(session.qimei36 ? { qimei36: session.qimei36 } : {}),
+            },
+        });
         if (callback.status < 200 || callback.status >= 400) {
             // 把服务端回包带上：403 可能只是 code 用过了，也可能是风控/参数问题，
             // 没有 body 就只能瞎猜。日志里 code 只保留前 6 位。
