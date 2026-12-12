@@ -22,6 +22,8 @@ export interface NetRequest {
     body?: string | Buffer;
     timeoutMs?: number;
     retries?: number;
+    /** 一次性凭据（如 oauth code）用：只发一次，不重试、不按 IP 降级，避免重复消费。 */
+    singleAttempt?: boolean;
 }
 
 export interface NetResponse {
@@ -200,6 +202,10 @@ function rawOnce(target: URL, request: NetRequest, ip: string, timeoutMs: number
  */
 export async function requestWithFallback(url: string, request: NetRequest = {}): Promise<NetResponse> {
     const timeoutMs = request.timeoutMs ?? 35_000;
+    if (request.singleAttempt) {
+        // 重试可能让服务端把同一个 code 消费两次，第二次必然 403。
+        return fetchOnce(url, request, timeoutMs);
+    }
     const retries = Math.max(1, request.retries ?? 2);
     const errors: string[] = [];
     let firstError: any;

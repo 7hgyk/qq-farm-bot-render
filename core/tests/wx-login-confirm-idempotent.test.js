@@ -96,3 +96,22 @@ test('403 后重新领取不到授权时，仍抛回原始错误并保留信息'
 
     await assert.rejects(() => manager.confirm('task-1'), /HTTP 403/);
 });
+
+test('换票请求只发一次，不因网络失败重试（避免重复消费 oauth code）', async () => {
+    const { requestWithFallback } = require('../dist/services/wx-login/net.js');
+    const originalFetch = global.fetch;
+    let calls = 0;
+    global.fetch = async () => {
+        calls += 1;
+        throw new Error('socket hang up');
+    };
+    try {
+        await assert.rejects(
+            () => requestWithFallback('https://example.invalid/cb', { singleAttempt: true, timeoutMs: 1000 }),
+            /socket hang up/,
+        );
+        assert.equal(calls, 1, 'singleAttempt 只允许一次网络请求');
+    } finally {
+        global.fetch = originalFetch;
+    }
+});

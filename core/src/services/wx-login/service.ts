@@ -61,7 +61,7 @@ function storeCookies(cookies: Map<string, string>, headers: Headers): void {
     }
 }
 
-async function request(url: string, cookies: Map<string, string>, init: RequestInit = {}, timeout = 35_000): Promise<HttpResult> {
+async function request(url: string, cookies: Map<string, string>, init: RequestInit = {}, timeout = 35_000, options: { singleAttempt?: boolean } = {}): Promise<HttpResult> {
     let currentUrl = url;
     let method = init.method || 'GET';
     let body = init.body;
@@ -76,6 +76,7 @@ async function request(url: string, cookies: Map<string, string>, init: RequestI
             headers,
             body: typeof body === 'string' || Buffer.isBuffer(body) ? body : undefined,
             timeoutMs: timeout,
+            singleAttempt: options.singleAttempt === true,
         });
         storeCookies(cookies, response.headers);
         const location = response.headers.get('location');
@@ -222,7 +223,8 @@ export class WxLoginService {
     async confirm(session: WxLoginSession): Promise<{ openid: string; loginBuffer: string }> {
         if (!session.oauthCode) throw new Error('Waiting for scan authorization');
         const params = new URLSearchParams({ login_type: 'WX', code: session.oauthCode, state: 'web' });
-        const callback = await request(`${CALLBACK_URL}?${params}`, session.cookies);
+        // 换票是一次性动作：不许重试，否则服务端已消费、客户端再发一次必得 403。
+        const callback = await request(`${CALLBACK_URL}?${params}`, session.cookies, {}, 20_000, { singleAttempt: true });
         if (callback.status < 200 || callback.status >= 400) {
             // 把服务端回包带上：403 可能只是 code 用过了，也可能是风控/参数问题，
             // 没有 body 就只能瞎猜。日志里 code 只保留前 6 位。
