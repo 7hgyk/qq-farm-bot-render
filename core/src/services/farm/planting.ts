@@ -383,6 +383,10 @@ async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number,
     let fallbackAllowed = true;
 
     let heldLandIds: number[] = [];
+    // 跳过的种子先收集，循环结束统一汇报，避免每个种子刷两条日志。
+    const noLandSkippedSeeds: string[] = [];
+    const noLayoutSkippedSeeds: string[] = [];
+    const waitingLayoutSeeds: string[] = [];
     let totalPlanted = 0;
     const occupiedIds = new Set<number>();
     const plantedLandIds: number[] = [];
@@ -434,13 +438,16 @@ async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number,
             : candidateLandIds;
         const allLayouts: PlantingLayout[] = buildPlantingLayouts(allowedLandIds, plantSize);
         const layouts: PlantingLayout[] = selectNonOverlappingLayouts(allLayouts, toNum(seed.count));
-        const scopeLog = seed.landTypes ? ` 限${formatFertilizerLandTypes(seed.landTypes).join('/')}=${allowedLandIds.length}` : '';
-        log('种植', `背包种子 ${seed.name}(${seed.seedId}) size=${plantSize} count=${seed.count} 剩余=${remainingLandIds.length}${scopeLog} allLayouts=${allLayouts.length} selected=${layouts.length}`, {
-            module: 'farm', event: '种植种子', result: 'layout_check', strategy: 'bag_priority',
-            seedId: seed.seedId, plantSize, count: seed.count, emptyCount: remainingLandIds.length,
-            landTypes: seed.landTypes || null, allowedCount: allowedLandIds.length,
-            allLayouts: allLayouts.length, selectedLayouts: layouts.length, remainingLandIds,
-        });
+        if (layouts.length > 0) {
+            // 只有真的能种时才记录逐种子明细；没地可种的种子在循环结束后统一汇总。
+            const scopeLog = seed.landTypes ? ` 限${formatFertilizerLandTypes(seed.landTypes).join('/')}=${allowedLandIds.length}` : '';
+            log('种植', `背包种子 ${seed.name}(${seed.seedId}) size=${plantSize} count=${seed.count} 剩余=${remainingLandIds.length}${scopeLog} allLayouts=${allLayouts.length} selected=${layouts.length}`, {
+                module: 'farm', event: '种植种子', result: 'layout_check', strategy: 'bag_priority',
+                seedId: seed.seedId, plantSize, count: seed.count, emptyCount: remainingLandIds.length,
+                landTypes: seed.landTypes || null, allowedCount: allowedLandIds.length,
+                allLayouts: allLayouts.length, selectedLayouts: layouts.length, remainingLandIds,
+            });
+        }
         if (layouts.length === 0) {
             const reason = seed.landTypes && allowedLandIds.length === 0
                 ? `无${formatFertilizerLandTypes(seed.landTypes).join('/')}空地`
@@ -478,19 +485,12 @@ async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number,
             } else if (plantSize > 1 && heldLandIds.length > 0) {
                 // 作物一定会成熟，四方福地迟早会空出来：这轮先不种，
                 // 预留的空地继续保持空闲（已计入 deferredLandIds），等整组空了一起种。
-                log('种植', `背包种子 ${seed.name} ${reason}，等蓝晶四方福地空出后整组种下（预留空地 ${heldLandIds.join(',')}）`, {
-                    module: 'farm', event: '种植种子', result: 'wait_blue_layout', strategy: 'bag_priority',
-                    seedId: seed.seedId, plantSize, emptyCount: remainingLandIds.length,
-                    landTypes: seed.landTypes || null, allowedCount: allowedLandIds.length,
-                    reservedLandIds: heldLandIds,
-                });
+                waitingLayoutSeeds.push(`${seed.name}(${heldLandIds.join(',')})`);
                 heldLandIds = [];
+            } else if (allowedLandIds.length === 0 && seed.landTypes) {
+                noLandSkippedSeeds.push(seed.name);
             } else {
-                log('种植', `背包种子 ${seed.name} ${reason}，已跳过`, {
-                    module: 'farm', event: '种植种子', result: 'skip_no_layout', strategy: 'bag_priority',
-                    seedId: seed.seedId, plantSize, emptyCount: remainingLandIds.length,
-                    landTypes: seed.landTypes || null, allowedCount: allowedLandIds.length,
-                });
+                noLayoutSkippedSeeds.push(`${seed.name}(${plantSize}x${plantSize})`);
             }
             continue;
         }
@@ -525,6 +525,25 @@ async function plantFromBagSeeds(landsToPlant: any[], landTypeById?: Map<number,
                 requested: layouts.length, planted: result.planted
             });
         }
+    }
+
+    if (noLandSkippedSeeds.length > 0) {
+        log('种植', `背包种子本轮无蓝晶空地，已跳过 ${noLandSkippedSeeds.length} 种: ${noLandSkippedSeeds.join('、')}`, {
+            module: 'farm', event: '种植种子', result: 'skip_no_land', strategy: 'bag_priority',
+            skipped: noLandSkippedSeeds,
+        });
+    }
+    if (noLayoutSkippedSeeds.length > 0) {
+        log('种植', `背包种子本轮无合法布局，已跳过 ${noLayoutSkippedSeeds.length} 种: ${noLayoutSkippedSeeds.join('、')}`, {
+            module: 'farm', event: '种植种子', result: 'skip_no_layout', strategy: 'bag_priority',
+            skipped: noLayoutSkippedSeeds,
+        });
+    }
+    if (waitingLayoutSeeds.length > 0) {
+        log('种植', `等待蓝晶四方福地空出后整组种下: ${waitingLayoutSeeds.join('、')}`, {
+            module: 'farm', event: '种植种子', result: 'wait_blue_layout', strategy: 'bag_priority',
+            waiting: waitingLayoutSeeds,
+        });
     }
 
     if (usedSeedLogs.length > 0) {
