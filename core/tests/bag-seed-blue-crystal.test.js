@@ -13,6 +13,7 @@ const {
 const {
     resolveEffectiveSeedLandTypes,
     resolveSeedLandTypes,
+    needsLandTypeMap,
 } = require('../dist/services/farm/planting');
 
 test('背包种子仅种蓝晶土地默认开启', () => {
@@ -68,3 +69,10 @@ test('单独种子的土地配置解析：空数组与全选都等于不限制',
     assert.deepEqual(resolveSeedLandTypes({ 1: ['blue-crystal'] }, 1), ['blue-crystal']);
 });
 
+test('只开全局「仅蓝晶」也必须加载土地类型表，否则限制形同虚设', () => {
+    // 这条是线上问题的回归：开关打开但没有单种子配置时，曾因提前 return 导致限制全部失效。
+    assert.equal(needsLandTypeMap(0, true), true);
+    assert.equal(needsLandTypeMap(0, false), false);
+    assert.equal(needsLandTypeMap(2, false), true);
+    assert.equal(needsLandTypeMap(2, true), true);
+});

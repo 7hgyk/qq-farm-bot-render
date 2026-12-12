@@ -791,8 +791,13 @@ async function getLandsDetail(propagateErrors: boolean = false): Promise<{ lands
  * 解析 landId -> 土地类型。仅在配置了土地限制时才解析，未配置的账号不额外请求土地。
  * 解析不出来时返回 undefined，调用方按不限制处理。
  */
+/** 需要土地类型表的情形：单种子配过土地类型，或开着「背包种子仅种蓝晶土地」。 */
+function needsLandTypeMap(explicitRestrictionCount: number, blueCrystalOnly: boolean): boolean {
+    return explicitRestrictionCount > 0 || !!blueCrystalOnly;
+}
+
 async function resolveLandTypeMapForBagSeeds(knownLands: any[]): Promise<Map<number, string> | undefined> {
-    if (Object.keys(getBagSeedLandTypes() || {}).length === 0) return undefined;
+    if (!needsLandTypeMap(Object.keys(getBagSeedLandTypes() || {}).length, getBagSeedBlueCrystalOnly())) return undefined;
 
     let lands: any[] = Array.isArray(knownLands) ? knownLands : [];
     if (lands.length === 0) {
@@ -1326,6 +1331,7 @@ module.exports = {
     sortBagSeedsForPlanting,
     resolveSeedLandTypes,
     resolveEffectiveSeedLandTypes,
+    needsLandTypeMap,
     plantFromBagSeeds,
     findBestSeed,
     getAvailableSeeds,
