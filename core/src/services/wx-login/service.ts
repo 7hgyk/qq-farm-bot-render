@@ -69,22 +69,24 @@ function storeCookies(cookies: Map<string, string>, headers: Headers): void {
     }
 }
 
-async function request(url: string, cookies: Map<string, string>, init: RequestInit = {}, timeout = 35_000, options: { singleAttempt?: boolean; headers?: Record<string, string>; extraCookies?: Record<string, string> } = {}): Promise<HttpResult> {
+async function request(url: string, cookies: Map<string, string>, init: RequestInit = {}, timeout = 35_000, options: { singleAttempt?: boolean; headers?: Record<string, string>; extraCookies?: Record<string, string>; skipCookieHeader?: boolean } = {}): Promise<HttpResult> {
     let currentUrl = url;
     let method = init.method || 'GET';
     let body = init.body;
     for (let redirects = 0; redirects <= 5; redirects++) {
         const headers = new Headers(init.headers as any);
         headers.set('User-Agent', USER_AGENT);
-        if (cookies.size) headers.set('Cookie', cookieHeader(cookies));
+        if (cookies.size && !options.skipCookieHeader) headers.set('Cookie', cookieHeader(cookies));
         for (const [name, value] of Object.entries(options.headers || {})) {
             if (name.toLowerCase() === 'user-agent') headers.set('User-Agent', value);
             else headers.set(name, value);
         }
-        if (options.extraCookies) {
-            const merged = new Map<string, string>(cookies);
-            for (const [name, value] of Object.entries(options.extraCookies)) merged.set(name, value);
-            headers.set('Cookie', cookieHeader(merged));
+        if (options.extraCookies || options.skipCookieHeader) {
+            // 回调只带官方客户端那两枚 Cookie：把 open.weixin 的会话 Cookie 也发到
+            // yybadaccess 域会让新网关判定身份不一致（-107）。
+            const merged = new Map<string, string>(options.skipCookieHeader ? [] : cookies);
+            for (const [name, value] of Object.entries(options.extraCookies || {})) merged.set(name, value);
+            if (merged.size) headers.set('Cookie', cookieHeader(merged));
         }
         // fetch 网络层失败时 requestWithFallback 会重试并按 IP 直连兜底，
         // 抛出的错误里带有 ENOTFOUND / ECONNRESET 这类真实原因。
@@ -210,7 +212,11 @@ export class WxLoginService {
             fast_login: '1',
             self_redirect: 'true',
         });
-        const page = await request(`${QR_CONNECT_URL}?${params}`, cookies);
+        // 扫码页也要用官方客户端 UA：微信按 UA 决定签发哪种 code，
+        // 网关回调时会核对，页面用普通 UA 拿到的 code 一律 -107。
+        const page = await request(`${QR_CONNECT_URL}?${params}`, cookies, {}, 35_000, {
+            headers: { 'User-Agent': APPSTORE_USER_AGENT },
+        });
         if (page.status < 200 || page.status >= 300) throw new Error(`Unable to create WeChat QR session (HTTP ${page.status})`);
         const uuid = /\/connect\/qrcode\/([^"'>\s]+)/.exec(page.body.toString('utf8'))?.[1];
         if (!uuid) throw new Error('Unable to parse the WeChat QR session');
@@ -247,6 +253,7 @@ export class WxLoginService {
         // 新版网关还要求官方客户端特征：UA 带 YYBAppClient、Referer 与 guid/qimei36 Cookie。
         const callback = await request(`${CALLBACK_URL}?${params}`, session.cookies, {}, 20_000, {
             singleAttempt: true,
+            skipCookieHeader: true,
             headers: { 'Referer': APPSTORE_REFERER, 'User-Agent': APPSTORE_USER_AGENT },
             extraCookies: {
                 ...(state ? { guid: state } : {}),

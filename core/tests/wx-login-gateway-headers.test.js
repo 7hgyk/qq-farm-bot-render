@@ -39,15 +39,15 @@ test('回调请求带上新版网关要求的 state / guid / qimei36 / UA / Refe
     const cookie = captured.headers.get('cookie') || '';
     assert.match(cookie, new RegExp(`guid=${state}`));
     assert.match(cookie, new RegExp(`qimei36=${qimei36}`));
-    assert.match(cookie, /RK=1/, '会话原有 Cookie 不能被覆盖掉');
+    assert.doesNotMatch(cookie, /RK=1/, '换票不携带 open.weixin 的会话 Cookie');
 });
 
 test('创建二维码时生成 32 位随机 state 与 36 位 qimei36，并原样写进扫码链接', async () => {
     const service = new WxLoginService();
     const originalFetch = global.fetch;
     const seen = [];
-    global.fetch = async (url) => {
-        seen.push(String(url));
+    global.fetch = async (url, init) => {
+        seen.push({ url: String(url), headers: new Headers(init && init.headers) });
         const u = new URL(String(url));
         if (u.hostname === 'open.weixin.qq.com' && u.pathname === '/connect/qrconnect') {
             return new Response('<img src="/connect/qrcode/abc123uuid">', {
@@ -62,7 +62,8 @@ test('创建二维码时生成 32 位随机 state 与 36 位 qimei36，并原样
     };
     try {
         const { session } = await service.createQrSession();
-        const first = new URL(seen[0]);
+        const first = new URL(seen[0].url);
+        assert.match(seen[0].headers.get('user-agent') || '', /YYBAppClient\/5\.10\.7600\.6722/, '扫码页必须使用官方 UA');
         assert.equal(first.searchParams.get('appid'), 'wxd44977328b36e647');
         assert.equal(first.searchParams.get('redirect_uri'), 'https://yybadaccess.3g.qq.com/pc_yyb/pcyyb_oauth?login_type=WX');
         assert.match(session.state, /^[0-9a-f]{32}$/);
