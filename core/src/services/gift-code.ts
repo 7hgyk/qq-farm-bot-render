@@ -13,6 +13,8 @@ const { getItemById, getItemImageById } = require('../config/gameConfig');
 const GIFT_CODE_SERVICE = 'gamepb.giftcode.GiftCodeService';
 const GIFT_CODE_REDEEM_METHOD = 'RedeemGiftCode';
 const GIFT_CODE_INVALID_ERROR_CODE = 1048002;
+const GIFT_CODE_EXPIRED_OR_NOT_ACTIVE_ERROR_CODE = 1048003;
+const GIFT_CODE_LIMIT_REACHED_ERROR_CODE = 1048004;
 const MAX_GIFT_CODE_LENGTH = 64;
 
 const utf8FatalDecoder = new TextDecoder('utf-8', { fatal: true });
@@ -179,12 +181,16 @@ async function redeemGiftCode(codeInput: string): Promise<GiftCodeRedeemResult> 
             {
                 requestClass: 'foreground',
                 timeoutMs: 15000,
-                expectedErrorCodes: [GIFT_CODE_INVALID_ERROR_CODE],
+                expectedErrorCodes: [
+                    GIFT_CODE_INVALID_ERROR_CODE,
+                    GIFT_CODE_EXPIRED_OR_NOT_ACTIVE_ERROR_CODE,
+                    GIFT_CODE_LIMIT_REACHED_ERROR_CODE,
+                ],
             },
         );
         const decoded = decodeRedeemReply(replyBody);
         const message = decoded.message
-            || (decoded.items.length > 0 ? '兑换成功' : '兑换成功，请留意背包或邮箱查收');
+            || (decoded.items.length > 0 ? '兑换成功' : '兑换成功！奖励已通过邮件发放，请查收。');
         const rewardText = formatRewardSummary(decoded.items);
         log('口令码', rewardText ? `口令码 ${code} 兑换成功：${rewardText}` : `口令码 ${code} 兑换成功`, {
             module: 'gift_code',
@@ -235,6 +241,8 @@ module.exports = {
     GIFT_CODE_SERVICE,
     GIFT_CODE_REDEEM_METHOD,
     GIFT_CODE_INVALID_ERROR_CODE,
+    GIFT_CODE_EXPIRED_OR_NOT_ACTIVE_ERROR_CODE,
+    GIFT_CODE_LIMIT_REACHED_ERROR_CODE,
     normalizeGiftCode,
     decodeRedeemReply,
     redeemGiftCode,

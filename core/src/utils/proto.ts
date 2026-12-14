@@ -179,6 +179,7 @@ async function loadProto(): Promise<void> {
     types.GetActiveNPCReply = root.lookupType('gamepb.mysteryshoppb.GetActiveNPCReply');
     types.ActiveMysteryShopNPC = root.lookupType('gamepb.mysteryshoppb.ActiveNPC');
     types.MysteryShopBuyRequest = root.lookupType('gamepb.mysteryshoppb.BuyRequest');
+    types.MysteryShopBuyReply = root.lookupType('gamepb.mysteryshoppb.BuyReply');
     types.GetQQVipRewardsStatusRequest = root.lookupType('gamepb.qqvippb.GetQQVipRewardsStatusRequest');
     types.GetQQVipRewardsStatusReply = root.lookupType('gamepb.qqvippb.GetQQVipRewardsStatusReply');
     types.RefreshVipInfoRequest = root.lookupType('gamepb.qqvippb.RefreshVipInfoRequest');

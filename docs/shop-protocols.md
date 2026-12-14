@@ -20,12 +20,17 @@
 真实含义尚未确认，暂命名为 `unknown_field_3`，不能作为商品数量使用；字段 4
 `reward_count` 才是本次交易获得的商品总量。`currency_item_id` 是货币物品 ID，
 `price` 和 `original_price` 分别是折后单价与原始单价，整批价格需要乘以
-`reward_count`。`discount_percent` 是价格百分比，例如 60 表示 6 折。字段 8 在协议中
-保留，不能发送。
+`reward_count`。`discount_percent` 是价格百分比，例如 60 表示 6 折。字段 8 为 `is_bought`（bool），
+表示本轮神秘商人是否已购买；未购买时在 proto3 中省略。
 
 2026-08-14 的样本为艾草种子：字段 3 为 2、`reward_count` 为 8、折后单价 6000、
 原始单价 10000、`discount_percent` 为 60。对应游戏展示为 `x8`、原价 80000、
 6 折、优惠价 48000，确认字段 4 才是数量字段。
+
+2026-12-01 实测抓包 `session-1796117875564` 补齐了 `MysteryShopService.Buy`：
+- 请求 `BuyRequest`：`npc_id`（int64，field 1）。
+- 回包 `BuyReply`（并非空包）：field 1 为 `repeated corepb.Item items`（本次获得的道具列表），field 2 为更新后的 `ActiveNPC npc`（含 `is_bought = true`）。
+- 网关同时推送 `gamepb.itempb.ItemNotify`（包含新增道具与扣除货币的增量）。样本中 `npc_id = 1015` 购买欢乐糖果种子 `20167 × 8`（7 折单价 `7000`，总价 `56000` 金币），`BuyReply` 与 `ItemNotify` 均可无损重编码。
 
 ## 游戏商城列表
 

@@ -51,15 +51,23 @@ const discountLabel = computed(() => {
 
 const canPurchase = computed(() => {
   const npc = mystery.value?.npc
-  return !!npc && npc.reward.count > 0 && (npc.price.balance === null || npc.price.balance >= npc.price.count)
+  return !!npc && !npc.bought && npc.reward.count > 0 && (npc.price.balance === null || npc.price.balance >= npc.price.count)
 })
 
 const purchaseHint = computed(() => {
   const npc = mystery.value?.npc
+  if (npc?.bought)
+    return '本轮商品已购买，不会重复下单。'
   return npc && npc.price.balance !== null && npc.price.balance < npc.price.count ? '当前货币余额不足。' : ''
 })
 
-const buttonLabel = computed(() => mysteryPurchasing.value ? '购买中' : canPurchase.value ? '购买' : '暂不可购买')
+const buttonLabel = computed(() => {
+  if (mysteryPurchasing.value)
+    return '购买中'
+  if (mystery.value?.npc?.bought)
+    return '已购买'
+  return canPurchase.value ? '购买' : '暂不可购买'
+})
 
 function load() {
   commerceStore.fetchMystery(String(currentAccountId.value || ''))

@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package gamepb.mysteryshoppb;
 
+import "corepb.proto";
+
 service MysteryShopService {
   rpc GetActiveNPC(GetActiveNPCRequest) returns (GetActiveNPCReply);
   rpc Buy(BuyRequest) returns (BuyReply);
@@ -13,8 +15,12 @@ message BuyRequest {
   int64 npc_id = 1;
 }
 
-// A successful purchase is acknowledged by ItemNotify rather than an RPC body.
-message BuyReply {}
+// Confirmed from live capture (2026-12-01): Buy returns the granted item(s)
+// and the updated ActiveNPC snapshot with field 8 set to true.
+message BuyReply {
+  repeated corepb.Item items = 1;
+  ActiveNPC npc = 2;
+}
 
 // The active merchant offer embedded in GetActiveNPCReply.
 message ActiveNPC {
@@ -25,7 +31,7 @@ message ActiveNPC {
   int64 currency_item_id = 5;
   int64 price = 6;             // Discounted unit price; multiply by reward_count for the order total.
   int32 discount_percent = 7;
-  reserved 8;
+  bool is_bought = 8;
   int64 original_price = 9;    // Original unit price; multiply by reward_count for the order total.
 }
 

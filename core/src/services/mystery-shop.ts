@@ -1,6 +1,6 @@
 export {};
 
-const { sendMsgAsync, sendMsgNoReply } = require('../utils/network');
+const { sendMsgAsync } = require('../utils/network');
 const { types } = require('../utils/proto');
 
 const MYSTERY_SHOP_SERVICE = 'gamepb.mysteryshoppb.MysteryShopService';
@@ -13,11 +13,12 @@ async function getActiveNPC(): Promise<any> {
     return types.GetActiveNPCReply.decode(replyBody);
 }
 
-async function buy(npcId: number): Promise<void> {
+async function buy(npcId: number): Promise<any> {
     const body: Uint8Array = types.MysteryShopBuyRequest
         .encode(types.MysteryShopBuyRequest.create({ npc_id: npcId }))
         .finish();
-    await sendMsgNoReply(MYSTERY_SHOP_SERVICE, 'Buy', body);
+    const { body: replyBody } = await sendMsgAsync(MYSTERY_SHOP_SERVICE, 'Buy', body);
+    return types.MysteryShopBuyReply.decode(replyBody);
 }
 
 module.exports = {

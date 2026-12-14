@@ -20,6 +20,7 @@ const rpcTypes = {
     'gamepb.userpb.UserService.BatchClientReportFlow': ['gamepb.userpb.BatchClientReportFlowRequest', 'gamepb.userpb.BatchClientReportFlowReply'],
     'gamepb.userpb.UserService.Heartbeat': ['gamepb.userpb.HeartbeatRequest', 'gamepb.userpb.HeartbeatReply'],
     'gamepb.mysteryshoppb.MysteryShopService.GetActiveNPC': ['gamepb.mysteryshoppb.GetActiveNPCRequest', 'gamepb.mysteryshoppb.GetActiveNPCReply'],
+    'gamepb.mysteryshoppb.MysteryShopService.Buy': ['gamepb.mysteryshoppb.BuyRequest', 'gamepb.mysteryshoppb.BuyReply'],
     'gamepb.friendpb.FriendService.GetShareKey': ['gamepb.friendpb.GetShareKeyRequest', 'gamepb.friendpb.GetShareKeyReply'],
     'gamepb.friendpb.FriendService.SyncAll': ['gamepb.friendpb.SyncAllRequest', 'gamepb.friendpb.SyncAllReply'],
     'gamepb.qqvippb.QQVipService.GetQQVipRewardsStatus': ['gamepb.qqvippb.GetQQVipRewardsStatusRequest', 'gamepb.qqvippb.GetQQVipRewardsStatusReply'],

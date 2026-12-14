@@ -14,7 +14,8 @@ const ERROR_MESSAGES: Record<string, string> = {
     INSUFFICIENT_BALANCE: '货币余额不足，无法完成购买',
     INVALID_MYSTERY_NPC_ID: '神秘商人信息无效，请刷新后重试',
     MYSTERY_OFFER_STALE: '神秘商人货品已变化，请刷新后重试',
-    MYSTERY_PURCHASE_NOT_CONFIRMED: '购买结果未确认，请刷新后查看',
+    MYSTERY_PURCHASE_NOT_CONFIRMED: '购买结果未知，本轮不会重复下单，请在游戏中核对',
+    MYSTERY_PURCHASE_PENDING: '本轮商品已购买，不会重复下单',
 };
 
 function friendlyError(error: any): { code: string; message: string } {

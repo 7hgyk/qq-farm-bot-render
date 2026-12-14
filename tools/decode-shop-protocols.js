@@ -21,6 +21,8 @@ const event = root.lookupType('gatepb.EventMessage');
 const types = {
     GetActiveNPCRequest: root.lookupType('gamepb.mysteryshoppb.GetActiveNPCRequest'),
     GetActiveNPCReply: root.lookupType('gamepb.mysteryshoppb.GetActiveNPCReply'),
+    MysteryShopBuyRequest: root.lookupType('gamepb.mysteryshoppb.BuyRequest'),
+    MysteryShopBuyReply: root.lookupType('gamepb.mysteryshoppb.BuyReply'),
     GetMallListBySlotTypeRequest: root.lookupType('gamepb.mallpb.GetMallListBySlotTypeRequest'),
     GetMallListBySlotTypeResponse: root.lookupType('gamepb.mallpb.GetMallListBySlotTypeResponse'),
     PurchaseRequest: root.lookupType('gamepb.mallpb.PurchaseRequest'),
@@ -72,6 +74,8 @@ async function main() {
 
         if (service === 'gamepb.mysteryshoppb.MysteryShopService' && method === 'GetActiveNPC') {
             print(name, service, method, Number(meta.message_type) === 1 ? types.GetActiveNPCRequest : types.GetActiveNPCReply, body, encrypted);
+        } else if (service === 'gamepb.mysteryshoppb.MysteryShopService' && method === 'Buy') {
+            print(name, service, method, Number(meta.message_type) === 1 ? types.MysteryShopBuyRequest : types.MysteryShopBuyReply, body, encrypted);
         } else if (service === 'gamepb.mallpb.MallService' && method === 'GetMallListBySlotType') {
             print(name, service, method, Number(meta.message_type) === 1 ? types.GetMallListBySlotTypeRequest : types.GetMallListBySlotTypeResponse, body, encrypted);
         } else if (service === 'gamepb.mallpb.MallService' && method === 'Purchase') {

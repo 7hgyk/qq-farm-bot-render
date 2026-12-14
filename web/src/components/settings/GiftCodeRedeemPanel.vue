@@ -424,7 +424,7 @@ async function handleRedeem() {
               </span>
             </div>
             <p v-if="!row.items.length || row.message" class="giftcode-row__msg is-ok">
-              {{ row.message || '兑换成功，请留意背包或邮箱查收' }}
+              {{ row.message || '兑换成功！奖励已通过邮件发放，请查收。' }}
             </p>
           </div>
           <p v-else class="giftcode-row__msg is-err">

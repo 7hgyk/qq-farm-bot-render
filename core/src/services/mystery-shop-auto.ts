@@ -37,7 +37,7 @@ interface MysteryShopDecision {
     visitKey?: string;
     notifyArrival: boolean;
     shouldBuy: boolean;
-    skipBuyReason?: 'auto_buy_off' | 'currency_not_allowed' | 'balance_unknown' | 'insufficient';
+    skipBuyReason?: 'auto_buy_off' | 'currency_not_allowed' | 'balance_unknown' | 'insufficient' | 'purchase_pending';
 }
 
 interface MysteryShopPushFlags {
@@ -94,6 +94,9 @@ function decideMysteryShopTick(shop: any, automation: any = {}, state: MysterySh
 
     if (automation.mystery_shop_auto_buy !== true) {
         return { visitKey, notifyArrival, shouldBuy: false, skipBuyReason: 'auto_buy_off' };
+    }
+    if (shop.purchaseState || npc.bought) {
+        return { visitKey, notifyArrival, shouldBuy: false, skipBuyReason: 'purchase_pending' };
     }
     if (!isCurrencyAllowed(npc.price?.id, automation)) {
         return { visitKey, notifyArrival, shouldBuy: false, skipBuyReason: 'currency_not_allowed' };
@@ -159,6 +162,11 @@ function buildMysteryShopPush(shop: any, flags: MysteryShopPushFlags): { title: 
 }
 
 function skipBuyLog(decision: MysteryShopDecision, shop: any): string {
+    if (decision.skipBuyReason === 'purchase_pending') {
+        return shop?.npc?.bought
+            ? '神秘商人自动购买已跳过：本轮商品已购买'
+            : '本轮神秘商人已提交购买或交易记录不可用，已阻止重复下单';
+    }
     const currencyName = shop?.npc?.price?.name || '该货币';
     if (decision.skipBuyReason === 'currency_not_allowed') {
         return `神秘商人自动购买已跳过：未允许使用${currencyName}`;

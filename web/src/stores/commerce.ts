@@ -57,6 +57,7 @@ export interface MysteryShopDto {
   npc: null | {
     id: number
     reward: CommerceItemDto
+    bought?: boolean
     price: CommerceItemDto & { balance: number | null }
     originalPrice: number
     unitPrice: number

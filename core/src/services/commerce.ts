@@ -319,6 +319,7 @@ async function getMysteryShop(): Promise<any> {
     const rewardCount = Math.max(0, toNum(npc.reward_count));
     const unitPrice = Math.max(0, toNum(npc.price));
     const unitOriginalPrice = Math.max(0, toNum(npc.original_price));
+    const bought = Boolean(npc.is_bought);
     const balances = await currencyBalances([currencyId]);
     return {
         active: true,
@@ -327,6 +328,7 @@ async function getMysteryShop(): Promise<any> {
         expireTime: Math.max(0, toNum(reply.expire_time)) * 1000,
         npc: {
             id: Math.max(0, toNum(npc.npc_id)),
+            bought,
             reward: itemDto({ id: npc.reward_item_id, count: rewardCount }, '神秘商品'),
             price: { ...itemDto({ id: currencyId, count: unitPrice * rewardCount }), balance: balances[String(currencyId)] ?? null },
             originalPrice: unitOriginalPrice * rewardCount,
@@ -337,22 +339,71 @@ async function getMysteryShop(): Promise<any> {
     };
 }
 
+function hasMysteryBuyReplyBody(reply: any): boolean {
+    return Boolean(reply && (reply.npc || (Array.isArray(reply.items) && reply.items.length > 0)));
+}
+
+function mysteryBuyReplyMatches(reply: any, npcId: number, offer: any): boolean {
+    const replyNpc = reply?.npc;
+    if (!replyNpc || replyNpc.is_bought !== true) return false;
+    if (toNum(replyNpc.npc_id) !== npcId) return false;
+    if (toNum(replyNpc.reward_item_id) !== offer.reward.id) return false;
+    if (toNum(replyNpc.reward_count) !== offer.reward.count) return false;
+    if (toNum(replyNpc.currency_item_id) !== offer.price.id) return false;
+    if (toNum(replyNpc.price) !== offer.unitPrice) return false;
+    const items = Array.isArray(reply?.items) ? reply.items : [];
+    if (items.length === 0) return false;
+    const countsById = new Map<number, number>();
+    for (const item of items) {
+        const id = toNum(item?.id);
+        const count = toNum(item?.count);
+        if (id <= 0 || count <= 0) return false;
+        countsById.set(id, (countsById.get(id) || 0) + count);
+    }
+    return countsById.size === 1 && countsById.get(offer.reward.id) === offer.reward.count;
+}
+
 async function purchaseMysteryOffer(npcIdInput: unknown): Promise<any> {
     const npcId = positiveInteger(npcIdInput, 'INVALID_MYSTERY_NPC_ID', 'npcId');
     return serializePurchase(async () => {
         const before = await getMysteryShop();
         const offer = before.npc;
-        if (!before.active || !offer || offer.id !== npcId) {
+        if (!before.active || !offer || offer.id !== npcId || (before.expireTime > 0 && before.expireTime <= getServerTimeSec() * 1000) || offer.reward.count <= 0) {
             throw businessError('MYSTERY_OFFER_STALE', 'Mystery shop offer is no longer available');
+        }
+        if (offer.bought) {
+            throw businessError('MYSTERY_PURCHASE_PENDING', '本轮商品已购买，不会重复下单');
         }
         if (offer.price.balance !== null && offer.price.balance < offer.price.count) {
             throw businessError('INSUFFICIENT_BALANCE', 'Insufficient currency balance');
         }
 
-        await mysteryShopService.buy(npcId);
-        const shop = await getMysteryShop();
-        if (shop.active && shop.npc?.id === npcId && shop.npc.reward.count >= offer.reward.count) {
-            throw businessError('MYSTERY_PURCHASE_NOT_CONFIRMED', 'Mystery shop purchase was not confirmed');
+        const reply = await mysteryShopService.buy(npcId);
+        let shop: any;
+        if (hasMysteryBuyReplyBody(reply)) {
+            if (!mysteryBuyReplyMatches(reply, npcId, offer)) {
+                throw businessError('MYSTERY_PURCHASE_NOT_CONFIRMED', '购买结果未知，本轮不会重复下单，请在游戏中核对');
+            }
+            try {
+                shop = await getMysteryShop();
+                if (shop.activeTime === before.activeTime && shop.npc?.id === npcId && shop.npc) {
+                    shop.npc.bought = true;
+                }
+            } catch {
+                shop = {
+                    ...before,
+                    serverTime: getServerTimeSec() * 1000,
+                    npc: { ...offer, bought: true, price: { ...offer.price, balance: null } },
+                };
+            }
+        } else {
+            // Fallback for empty replies / legacy mocks: confirm using the same live visit.
+            shop = await getMysteryShop();
+            const sameVisit = shop.activeTime === before.activeTime && shop.npc?.id === npcId;
+            const confirmedOnVisit = !shop.active || (sameVisit && (shop.npc?.bought === true || shop.npc.reward.count < offer.reward.count));
+            if ((before.expireTime > 0 && getServerTimeSec() * 1000 >= before.expireTime) || !confirmedOnVisit) {
+                throw businessError('MYSTERY_PURCHASE_NOT_CONFIRMED', '购买结果未知，本轮不会重复下单，请在游戏中核对');
+            }
         }
         return {
             purchase: {
