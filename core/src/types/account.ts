@@ -6,6 +6,21 @@ export {};
  * 其中 access_token 约 2 小时有效，refresh_token 用于续期（扫码授权窗口约 30 天）。
  * 这三者加上 login_buffer 可以重新换取游戏登录 Code，无需再次扫码。
  */
+export interface PcmgrCredential {
+  /** 电脑管家登录账号 ID（十进制字符串）。 */
+  accountId: string;
+  /** 电脑管家登录 key，20042 轮换。 */
+  loginKey: string;
+  /** 扫码会话独立的 clientGuid（32 位小写十六进制）。 */
+  clientGuid: string;
+  openid: string;
+  unionId?: string;
+  nickname?: string;
+  avatar?: string;
+  renewedAt: number;
+  renewIntervalSec: number;
+}
+
 export interface WxCredential {
   openid: string;
   accessToken: string;
@@ -16,6 +31,10 @@ export interface WxCredential {
   /** 最近一次取得的应用宝 login_buffer，可在有效期内直接换 Code。 */
   loginBuffer?: string;
   loginBufferAt?: number;
+  /** 凭据来源通道：应用宝（默认）或电脑管家。 */
+  channel?: 'appstore' | 'pcmgr';
+  /** 电脑管家凭据。 */
+  pcmgr?: PcmgrCredential;
 }
 
 export interface Account {

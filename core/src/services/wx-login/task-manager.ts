@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { WxLoginService } from './service';
+import { createPcmgrQrSession, confirmPcmgrSession } from './pcmgr';
 const { createModuleLogger } = require('../logger');
 import type { ScanStatus, WxCredential, WxLoginSession } from './service';
 
@@ -16,11 +17,15 @@ export { };
 
 export type LoginTaskStatus = ScanStatus | 'ready_for_code' | 'failed';
 
+export type LoginChannel = 'appstore' | 'pcmgr';
+
 export interface LoginTask {
     id: string;
     createdAt: number;
     status: LoginTaskStatus;
     session: WxLoginSession;
+    /** 登录通道：应用宝（默认）或电脑管家。 */
+    channel: LoginChannel;
     qr: Buffer;
     code?: string;
     pending?: Promise<void>;
@@ -51,13 +56,17 @@ export class WxLoginTaskManager {
     private readonly publicQrTokens = new Map<string, PublicQr>();
     private readonly credentialsByCode = new Map<string, CodeCredential>();
 
-    async createTask(): Promise<LoginTask> {
-        const { session, qr } = await this.service.createQrSession();
+    async createTask(channel: LoginChannel = 'appstore'): Promise<LoginTask> {
+        const { session, qr } = channel === 'pcmgr'
+            ? await createPcmgrQrSession()
+            : await this.service.createQrSession();
+        session.channel = channel;
         const task: LoginTask = {
             id: crypto.randomBytes(32).toString('hex'),
             createdAt: Date.now(),
             status: 'waiting',
             session,
+            channel,
             qr,
         };
         this.tasks.set(task.id, task);
@@ -95,20 +104,29 @@ export class WxLoginTaskManager {
         if (task.status !== 'authorized') throw new Error('Waiting for scan authorization');
         if (task.confirming) return task.confirming;
         task.confirming = (async () => {
-            try {
-                await this.service.confirm(task.session);
-            } catch (error: any) {
-                const message = String(error?.message || error);
-                log.warn(`扫码换票失败: ${message}`, { taskId: task.id });
-                if (!/HTTP 403/.test(message)) throw error;
-                // 403 常见于 code 已被消耗：清掉旧 code 重新领一次扫码结果，
-                // 拿到新 code 就再换一次票，避免整张二维码直接作废。
-                task.session.oauthCode = '';
-                const again = await this.service.poll(task.session);
-                task.status = again;
-                log.info(`403 后重新领取扫码结果: ${again}`, { taskId: task.id });
-                if (again !== 'authorized') throw error;
-                await this.service.confirm(task.session);
+            if (task.channel === 'pcmgr') {
+                try {
+                    await confirmPcmgrSession(task.session);
+                } catch (error: any) {
+                    log.warn(`电脑管家扫码换票失败: ${String(error?.message || error)}`, { taskId: task.id });
+                    throw error;
+                }
+            } else {
+                try {
+                    await this.service.confirm(task.session);
+                } catch (error: any) {
+                    const message = String(error?.message || error);
+                    log.warn(`扫码换票失败: ${message}`, { taskId: task.id });
+                    if (!/HTTP 403/.test(message)) throw error;
+                    // 403 常见于 code 已被消耗：清掉旧 code 重新领一次扫码结果，
+                    // 拿到新 code 就再换一次票，避免整张二维码直接作废。
+                    task.session.oauthCode = '';
+                    const again = await this.service.poll(task.session);
+                    task.status = again;
+                    log.info(`403 后重新领取扫码结果: ${again}`, { taskId: task.id });
+                    if (again !== 'authorized') throw error;
+                    await this.service.confirm(task.session);
+                }
             }
             task.status = 'ready_for_code';
             return task.status;

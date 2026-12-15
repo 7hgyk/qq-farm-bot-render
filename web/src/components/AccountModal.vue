@@ -15,7 +15,7 @@ const props = defineProps<{
 
 const emit = defineEmits(['close', 'saved'])
 
-type LoginTab = 'yyb_qr' | 'wx_qr'
+type LoginTab = 'yyb_qr' | 'wx_qr' | 'pcmgr_qr'
 
 const loading = ref(false)
 const errorMessage = ref('')
@@ -44,7 +44,14 @@ let nameSubmitTimer: ReturnType<typeof setTimeout> | undefined
 
 const yybQrLoginEnabled = computed(() => loginSettingsLoaded.value && loginSettings.value.yybQrLogin)
 const wechatQrLoginEnabled = computed(() => loginSettingsLoaded.value && loginSettings.value.wechatQrLogin)
-const scanEnabled = computed(() => activeLoginTab.value === 'yyb_qr' ? yybQrLoginEnabled.value : wechatQrLoginEnabled.value)
+const pcmgrQrLoginEnabled = computed(() => loginSettingsLoaded.value)
+const scanEnabled = computed(() => {
+  if (activeLoginTab.value === 'yyb_qr')
+    return yybQrLoginEnabled.value
+  if (activeLoginTab.value === 'wx_qr')
+    return wechatQrLoginEnabled.value
+  return pcmgrQrLoginEnabled.value
+})
 
 const form = reactive({
   name: '',
@@ -269,7 +276,7 @@ async function startQrLogin() {
   const version = flowVersion
   qrLoading.value = true
   try {
-    const response = await api.post('/api/wx-login/tasks', { app_id: 'wx5306c5978fdb76e4' })
+    const response = await api.post('/api/wx-login/tasks', { app_id: 'wx5306c5978fdb76e4', channel: activeLoginTab.value === 'pcmgr_qr' ? 'pcmgr' : 'appstore' })
     const task = response.data?.data
     const taskId = String(task?.task_id || '')
     if (!taskId)
@@ -284,7 +291,7 @@ async function startQrLogin() {
       return
     qrObjectUrl = URL.createObjectURL(qrResponse.data)
     qrUrl.value = qrObjectUrl
-    qrStatus.value = activeLoginTab.value === 'yyb_qr' ? '请使用应用宝 / 微信扫码' : '请使用微信扫码'
+    qrStatus.value = activeLoginTab.value === 'yyb_qr' ? '请使用应用宝 / 微信扫码' : activeLoginTab.value === 'pcmgr_qr' ? '请使用微信扫码（电脑管家）' : '请使用微信扫码'
     void pollQrLogin(taskId, version)
   }
   catch (error: any) {
@@ -357,9 +364,12 @@ onBeforeUnmount(() => {
           <NTab v-if="wechatQrLoginEnabled" name="wx_qr">
             微信扫码登录
           </NTab>
+          <NTab v-if="pcmgrQrLoginEnabled" name="pcmgr_qr">
+            电脑管家扫码登录
+          </NTab>
         </NTabs>
 
-        <div v-if="loginSettingsLoaded && scanEnabled" class="space-y-4" role="tabpanel" :aria-label="activeLoginTab === 'yyb_qr' ? '应用宝扫码登录' : '微信扫码登录'">
+        <div v-if="loginSettingsLoaded && scanEnabled" class="space-y-4" role="tabpanel" :aria-label="activeLoginTab === 'yyb_qr' ? '应用宝扫码登录' : activeLoginTab === 'pcmgr_qr' ? '电脑管家扫码登录' : '微信扫码登录'">
           <BaseInput
             v-model="form.name"
             label="账号备注（可留空）"

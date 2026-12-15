@@ -466,6 +466,18 @@ async function refreshCredentials(reason = 'manual'): Promise<number> {
     }
     for (const account of accounts) {
         const credential = account?.wxCredential;
+        if (credential?.channel === 'pcmgr' && credential.pcmgr) {
+            try {
+                const { renewPcmgrCredential } = require('./wx-login/pcmgr');
+                const next = await renewPcmgrCredential(credential.pcmgr);
+                store.addOrUpdateAccount({ id: account.id, wxCredential: { ...credential, pcmgr: next } });
+                refreshed += 1;
+                log.info(`已刷新 ${account.name} 的电脑管家凭据，原因 ${reason}`);
+            } catch (error: any) {
+                log.warn(`刷新 ${account?.name || account?.id} 电脑管家凭据失败: ${error.message}`);
+            }
+            continue;
+        }
         if (!credential || !credential.refreshToken) continue;
         try {
             const { wxLoginTaskManager } = require('./wx-login/task-manager');

@@ -1,5 +1,6 @@
 import type { Account, WxCredential } from '../types/account';
 import { getNativeWxLoginCode } from '../services/wx-login/native-protocol';
+import { fetchPcmgrLoginBuffer, renewPcmgrCredential, normalizePcmgrCredential } from '../services/wx-login/pcmgr';
 import { describeError } from '../services/wx-login/net';
 import { wxLoginTaskManager } from '../services/wx-login/task-manager';
 import type { LoginTask } from '../services/wx-login/task-manager';
@@ -55,6 +56,8 @@ const FATAL_CREDENTIAL_PATTERNS: RegExp[] = [
     /Refresh token rejected/i,
     /没有应用宝扫码凭据/,
     /缺少应用宝 refresh_token/,
+    /PCMgr GetLoginBuffer rejected/i,
+    /PCMgr code exchange rejected/i,
 ];
 
 function isFatalCredentialError(message: string): boolean {
@@ -83,7 +86,8 @@ function normalizeCredential(raw: any): WxCredential | null {
     if (!raw || typeof raw !== 'object') return null;
     const openid = String(raw.openid || '').trim();
     const accessToken = String(raw.accessToken || '').trim();
-    if (!openid || !accessToken) return null;
+    const pcmgr = normalizePcmgrCredential(raw.pcmgr);
+    if (!openid || (!accessToken && !pcmgr)) return null;
     return {
         openid,
         accessToken,
@@ -92,6 +96,7 @@ function normalizeCredential(raw: any): WxCredential | null {
         loginType: String(raw.loginType || 'WX'),
         ...(raw.loginBuffer ? { loginBuffer: String(raw.loginBuffer) } : {}),
         ...(raw.loginBufferAt ? { loginBufferAt: Number(raw.loginBufferAt) } : {}),
+        ...(pcmgr ? { channel: 'pcmgr' as const, pcmgr } : {}),
     };
 }
 
@@ -143,6 +148,25 @@ function createAutoReloginService(deps: AutoReloginDeps) {
             } catch {
                 // 缓存票据失效，走刷新流程。
             }
+        }
+
+        // 电脑管家凭据：20042 轮换 loginKey → 20138 取 login_buffer → 换游戏 Code。
+        if (credential.channel === 'pcmgr' && credential.pcmgr) {
+            let pcmgr = credential.pcmgr;
+            let loginBuffer = '';
+            try {
+                loginBuffer = await fetchPcmgrLoginBuffer(pcmgr);
+            } catch {
+                pcmgr = await renewPcmgrCredential(pcmgr);
+                persistCredential(account.id, { ...credential, pcmgr });
+                loginBuffer = await fetchPcmgrLoginBuffer(pcmgr);
+            }
+            const code = await getNativeWxLoginCode(loginBuffer, TARGET_APP_ID);
+            if (!code) throw new Error('电脑管家返回的登录 Code 为空');
+            return {
+                code,
+                credential: { ...credential, pcmgr, loginBuffer, loginBufferAt: Date.now() },
+            };
         }
 
         const needsRefresh = !credential.accessToken
@@ -267,7 +291,8 @@ function createAutoReloginService(deps: AutoReloginDeps) {
         const account = findAccount(store, state.accountId);
         if (!account || state.cancelled) return;
         try {
-            const task = await wxLoginTaskManager.createTask();
+            // 推送的二维码走电脑管家通道：应用宝回调目前被腾讯网关拦截（403）。
+            const task = await wxLoginTaskManager.createTask('pcmgr');
             if (state.cancelled) {
                 wxLoginTaskManager.destroyTask(task.id);
                 return;

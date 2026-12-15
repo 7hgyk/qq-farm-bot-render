@@ -14,6 +14,7 @@ function publicTask(task: LoginTask) {
         task_id: task.id,
         app_id: TARGET_APP_ID,
         status: task.status,
+        channel: task.channel,
         expires_at: Math.floor((task.createdAt + 5 * 60 * 1000) / 1000),
     };
 }
@@ -38,13 +39,14 @@ function mountWxLoginRoutes(app: Application, ctx: AdminContext): void {
 
     app.use('/api/wx-login', createAuthRequired(ctx));
 
-    // 创建扫码任务（应用宝 / 微信共用同一入口，默认使用应用宝渠道）
+    // 创建扫码任务（应用宝 / 微信共用同一入口，默认应用宝；body.channel = 'pcmgr' 走电脑管家）
     app.post('/api/wx-login/tasks', async (req, res) => {
         if (req.body?.app_id && req.body.app_id !== TARGET_APP_ID) {
             return res.status(400).json({ ok: false, error: 'Unsupported app_id' });
         }
+        const channel = req.body?.channel === 'pcmgr' ? 'pcmgr' : 'appstore';
         try {
-            const task = await wxLoginTaskManager.createTask();
+            const task = await wxLoginTaskManager.createTask(channel);
             res.json({ ok: true, data: { ...publicTask(task), qr_url: `/api/wx-login/tasks/${task.id}/qr` } });
         } catch (error: any) {
             res.status(502).json({ ok: false, error: error.message });

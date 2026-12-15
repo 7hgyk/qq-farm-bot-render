@@ -34,6 +34,23 @@ export interface WxLoginSession {
     refreshToken?: string;
     expiresAt?: number;
     loginType?: string;
+    /** 通道：appstore（应用宝，默认）或 pcmgr（电脑管家）。 */
+    channel?: 'appstore' | 'pcmgr';
+    /** 电脑管家会话的设备标识（32 位小写十六进制）。 */
+    clientGuid?: string;
+    pcmgr?: PcmgrCredential;
+}
+
+export interface PcmgrCredential {
+    accountId: string;
+    loginKey: string;
+    clientGuid: string;
+    openid: string;
+    unionId?: string;
+    nickname?: string;
+    avatar?: string;
+    renewedAt: number;
+    renewIntervalSec: number;
 }
 
 /** 应用宝扫码后可用于免扫码重登的凭据。 */
@@ -45,6 +62,8 @@ export interface WxCredential {
     loginType: string;
     loginBuffer?: string;
     loginBufferAt?: number;
+    channel?: 'appstore' | 'pcmgr';
+    pcmgr?: PcmgrCredential;
 }
 
 interface HttpResult {
@@ -69,7 +88,7 @@ function storeCookies(cookies: Map<string, string>, headers: Headers): void {
     }
 }
 
-async function request(url: string, cookies: Map<string, string>, init: RequestInit = {}, timeout = 35_000, options: { singleAttempt?: boolean; headers?: Record<string, string>; extraCookies?: Record<string, string>; skipCookieHeader?: boolean } = {}): Promise<HttpResult> {
+export async function request(url: string, cookies: Map<string, string>, init: RequestInit = {}, timeout = 35_000, options: { singleAttempt?: boolean; headers?: Record<string, string>; extraCookies?: Record<string, string>; skipCookieHeader?: boolean } = {}): Promise<HttpResult> {
     let currentUrl = url;
     let method = init.method || 'GET';
     let body = init.body;
@@ -304,8 +323,21 @@ export class WxLoginService {
         return { openid, loginBuffer };
     }
 
-    /** 读取扫码结果中的凭据；没有 access_token 时返回 null。 */
+    /** 读取扫码结果中的凭据；电脑管家凭据不依赖 access_token。 */
     credentialFromSession(session: WxLoginSession): WxCredential | null {
+        if (session.channel === 'pcmgr' && session.pcmgr && session.loginBuffer) {
+            return {
+                openid: session.openid || `pcmgr:${session.pcmgr.accountId}`,
+                accessToken: '',
+                refreshToken: '',
+                expiresAt: 0,
+                loginType: 'WX',
+                loginBuffer: session.loginBuffer,
+                loginBufferAt: Date.now(),
+                channel: 'pcmgr',
+                pcmgr: { ...session.pcmgr },
+            };
+        }
         if (!session.openid || !session.accessToken) return null;
         return {
             openid: session.openid,

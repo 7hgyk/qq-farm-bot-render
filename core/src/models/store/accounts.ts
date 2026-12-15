@@ -52,11 +52,35 @@ function normalizeAccountsData(raw: unknown): AccountsData {
     return { accounts, nextId };
 }
 
+function normalizePcmgrCredential(raw: any): any {
+    if (!raw || typeof raw !== 'object') return undefined;
+    const accountId = String(raw.accountId ?? '').trim();
+    const loginKey = String(raw.loginKey || '');
+    const clientGuid = String(raw.clientGuid || '').trim();
+    if (!/^\d+$/.test(accountId) || BigInt(accountId) <= 0n) return undefined;
+    if (!loginKey || loginKey.length > 1024) return undefined;
+    if (!/^[0-9a-f]{32}$/.test(clientGuid)) return undefined;
+    const renewedAt = Number(raw.renewedAt);
+    const renewIntervalSec = Number(raw.renewIntervalSec);
+    return {
+        accountId,
+        loginKey,
+        clientGuid,
+        openid: String(raw.openid || '').trim(),
+        ...(raw.unionId ? { unionId: String(raw.unionId) } : {}),
+        ...(raw.nickname ? { nickname: String(raw.nickname) } : {}),
+        ...(raw.avatar ? { avatar: String(raw.avatar) } : {}),
+        renewedAt: Number.isFinite(renewedAt) && renewedAt > 0 ? renewedAt : Date.now(),
+        renewIntervalSec: Number.isFinite(renewIntervalSec) && renewIntervalSec >= 0 ? renewIntervalSec : 0,
+    };
+}
+
 function normalizeWxCredential(raw: any): WxCredential | undefined {
     if (!raw || typeof raw !== 'object') return undefined;
     const openid = String(raw.openid || '').trim();
     const accessToken = String(raw.accessToken || raw.access_token || '').trim();
-    if (!openid || !accessToken) return undefined;
+    const pcmgr = normalizePcmgrCredential(raw.pcmgr);
+    if (!openid || (!accessToken && !pcmgr)) return undefined;
     const refreshToken = String(raw.refreshToken || raw.refresh_token || '').trim();
     const expiresAt = Number(raw.expiresAt);
     const loginBuffer = String(raw.loginBuffer || '').trim();
@@ -69,6 +93,7 @@ function normalizeWxCredential(raw: any): WxCredential | undefined {
         loginType: String(raw.loginType || 'WX'),
         ...(loginBuffer ? { loginBuffer } : {}),
         ...(Number.isFinite(loginBufferAt) && loginBufferAt > 0 ? { loginBufferAt } : {}),
+        ...(pcmgr ? { channel: 'pcmgr' as const, pcmgr } : {}),
     };
 }
 
