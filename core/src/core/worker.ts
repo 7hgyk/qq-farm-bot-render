@@ -21,6 +21,7 @@ const { isRanchMarketEnabled, RANCH_MARKET_SWITCH_BY_CURRENCY } = require('../co
 const { createScheduler, getSchedulerRegistrySnapshot } = require('../services/scheduler');
 const { checkDailyShareStatus, getShareDailyState } = require('../services/share');
 const { refreshActivityWindows } = require('../services/activity-windows');
+const { startTravelTimer } = require('../services/travel-auto');
 const { resetSessionGains, recordOperation, initStatsWithPersistence, saveStats } = require('../services/stats');
 const { initStatusBar, setStatusPlatform, statusData } = require('../services/status');
 const { setRecordGoldExpHook } = require('../services/status');
@@ -511,6 +512,7 @@ function startBusinessLoops(): void {
     startUnifiedScheduler();
     startDailyRoutineTimer(false);
     startMysteryShopTimer();
+    startTravelTimer(workerScheduler, () => loginReady);
 }
 
 function runMysteryShopTick(): Promise<void> {
@@ -608,6 +610,14 @@ function applyRuntimeConfig(snapshot: any, syncNow: boolean = false): number {
             }
 
             startMysteryShopTimer();
+            startTravelTimer(workerScheduler, () => loginReady);
+            if (!!nextAuto?.travel_auto_enabled && !prevAuto?.travel_auto_enabled) {
+                workerScheduler.setTimeoutTask('travel_after_save', 1500, () => {
+                    if (!loginReady || !getAutomation().travel_auto_enabled) return;
+                    const { runTravelTick } = require('../services/travel-auto');
+                    runTravelTick(workerScheduler, () => loginReady).catch(() => null);
+                });
+            }
         }
     }
 
@@ -1190,6 +1200,30 @@ async function handleApiCall(msg: any): Promise<void> {
                     break;
                 case 'claimTravelPassTier':
                     result = await require('../services/activity-center').claimTravelPassTier();
+                    break;
+                case 'getTravelActivity':
+                    result = await require('../services/activity-center').getTravelActivity();
+                    break;
+                case 'claimTravelInitialItem':
+                    result = await require('../services/activity-center').claimTravelInitialItem();
+                    break;
+                case 'claimTravelLetter':
+                    result = await require('../services/activity-center').claimTravelLetter();
+                    break;
+                case 'claimTravelSettle':
+                    result = await require('../services/activity-center').claimTravelSettle();
+                    break;
+                case 'placeTravelItem':
+                    result = await require('../services/activity-center').placeTravelItem(undefined, args[0]);
+                    break;
+                case 'buyTravelFood':
+                    result = await require('../services/activity-center').buyTravelFood(undefined, args[0], args[1]);
+                    break;
+                case 'withdrawTravelDog':
+                    result = await require('../services/activity-center').withdrawTravelDog();
+                    break;
+                case 'deployTravelDog':
+                    result = await require('../services/activity-center').deployTravelDog(undefined, args[0]);
                     break;
                 case 'getFriendRecallActivity':
                     result = await require('../services/activity-center').getFriendRecallActivity();

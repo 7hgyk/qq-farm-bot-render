@@ -46,6 +46,24 @@ export interface AutomationConfig extends RanchAutomationConfig {
   fertilizer_smart_seconds: number;
   skip_own_weed_bug: boolean;
   show_manual_fertilizer: boolean;
+  travel_auto_enabled: boolean;
+  travel_auto_claim_letter: boolean;
+  travel_auto_claim_settle: boolean;
+  travel_auto_claim_pass: boolean;
+  travel_auto_claim_initial: boolean;
+  travel_auto_claim_card: boolean;
+  travel_auto_claim_book_progress: boolean;
+  travel_auto_activate_collection: boolean;
+  travel_auto_invite: boolean;
+  travel_auto_accept_invite: boolean;
+  travel_auto_invite_uids: string[];
+  travel_auto_accept_uids: string[];
+  travel_auto_start_trip: boolean;
+  travel_auto_buy_food: boolean;
+  travel_auto_buy_allow_gold: boolean;
+  travel_auto_buy_allow_coupon: boolean;
+  travel_auto_buy_allow_diamond: boolean;
+  travel_auto_guard_swap: boolean;
 }
 
 export interface IntervalConfig {

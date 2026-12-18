@@ -178,6 +178,37 @@ const ranchFeedStages = [
       <div v-if="!inRanch" class="automation-card-column">
         <section class="farm-card rounded-2xl p-4">
           <div class="mb-4 flex items-start gap-3">
+            <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-900/25 dark:text-amber-400">
+              <span class="i-carbon-dog-walker text-xl" />
+            </div>
+            <div>
+              <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
+                宠物旅行（川蜀纪行）
+              </h4>
+              <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                自动出发、领游历结算和纪行奖励，推进川蜀纪行等级
+              </p>
+            </div>
+          </div>
+          <BaseSwitch v-model="settings.automation.travel_auto_enabled" label="开启宠物旅行自动化" />
+          <div v-if="settings.automation.travel_auto_enabled" class="mt-3 rounded-lg bg-amber-50 p-3 dark:bg-amber-900/15">
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <BaseSwitch v-model="settings.automation.travel_auto_claim_settle" label="自动领取游历结算" />
+              <BaseSwitch v-model="settings.automation.travel_auto_claim_letter" label="自动领取信件" />
+              <BaseSwitch v-model="settings.automation.travel_auto_claim_pass" label="自动领取川蜀战令" />
+              <BaseSwitch v-model="settings.automation.travel_auto_claim_initial" label="自动领取见面礼" />
+              <BaseSwitch v-model="settings.automation.travel_auto_guard_swap" label="自动看护换岗" />
+              <BaseSwitch v-model="settings.automation.travel_auto_buy_food" label="缺货时自动买食物" />
+              <BaseSwitch v-model="settings.automation.travel_auto_claim_card" label="自动收取明信片" />
+              <BaseSwitch v-model="settings.automation.travel_auto_claim_book_progress" label="自动领取图鉴进度" />
+            </div>
+            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+              开启后每 10 分钟自动检查一次；也可以到 活动 → 川蜀纪行 → 前往旅行 手动出发。
+            </p>
+          </div>
+        </section>
+        <section class="farm-card rounded-2xl p-4">
+          <div class="mb-4 flex items-start gap-3">
             <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-green-50 text-green-600 dark:bg-green-900/25 dark:text-green-400">
               <span class="i-carbon-sprout text-xl" />
             </div>
@@ -331,6 +362,37 @@ const ranchFeedStages = [
       </div>
 
       <div v-if="!inRanch" class="automation-card-column">
+        <section class="farm-card rounded-2xl p-4">
+          <div class="mb-4 flex items-start gap-3">
+            <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-900/25 dark:text-amber-400">
+              <span class="i-carbon-dog-walker text-xl" />
+            </div>
+            <div>
+              <h4 class="text-base text-gray-900 font-bold dark:text-gray-100">
+                宠物旅行（川蜀纪行）
+              </h4>
+              <p class="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                自动出发、领游历结算和纪行奖励，推进川蜀纪行等级
+              </p>
+            </div>
+          </div>
+          <BaseSwitch v-model="settings.automation.travel_auto_enabled" label="开启宠物旅行自动化" />
+          <div v-if="settings.automation.travel_auto_enabled" class="mt-3 rounded-lg bg-amber-50 p-3 dark:bg-amber-900/15">
+            <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <BaseSwitch v-model="settings.automation.travel_auto_claim_settle" label="自动领取游历结算" />
+              <BaseSwitch v-model="settings.automation.travel_auto_claim_letter" label="自动领取信件" />
+              <BaseSwitch v-model="settings.automation.travel_auto_claim_pass" label="自动领取川蜀战令" />
+              <BaseSwitch v-model="settings.automation.travel_auto_claim_initial" label="自动领取见面礼" />
+              <BaseSwitch v-model="settings.automation.travel_auto_guard_swap" label="自动看护换岗" />
+              <BaseSwitch v-model="settings.automation.travel_auto_buy_food" label="缺货时自动买食物" />
+              <BaseSwitch v-model="settings.automation.travel_auto_claim_card" label="自动收取明信片" />
+              <BaseSwitch v-model="settings.automation.travel_auto_claim_book_progress" label="自动领取图鉴进度" />
+            </div>
+            <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
+              开启后每 10 分钟自动检查一次；也可以到 活动 → 川蜀纪行 → 前往旅行 手动出发。
+            </p>
+          </div>
+        </section>
         <section class="farm-card rounded-2xl p-4">
           <div class="mb-4 flex items-start gap-3">
             <div class="h-9 w-9 flex shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-900/25 dark:text-blue-400">

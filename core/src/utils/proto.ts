@@ -39,6 +39,7 @@ async function loadProto(): Promise<void> {
         getResourcePath('proto', 'qqvippb.proto'),
         getResourcePath('proto', 'sharepb.proto'),
         getResourcePath('proto', 'illustratedpb.proto'),
+        getResourcePath('proto', 'cardbookpb.proto'),
         getResourcePath('proto', 'collectionpb.proto'),
         getResourcePath('proto', 'interactpb.proto'),
         getResourcePath('proto', 'activitypb.proto'),
@@ -62,7 +63,16 @@ async function loadProto(): Promise<void> {
         getResourcePath('proto', 'miscpb.proto'),
         getResourcePath('proto', 'achievepb.proto'),
         getResourcePath('proto', 'giftcode.proto'),
+        getResourcePath('proto', 'travelpb.proto'),
     ], { keepCase: true });
+
+    // 宠物旅行 / 明信片卡册：字段号来自抓包，动态注册整个命名空间
+    for (const [namespace, prefix] of [['travelpb', 'Travel'], ['cardbookpb', 'CardBook']] as const) {
+        const definitions = root.lookup(`gamepb.${namespace}`) as protobuf.Namespace;
+        for (const definition of definitions.nestedArray) {
+            if (definition instanceof protobufModule.Type) types[`${prefix}${definition.name}`] = definition as protobuf.Type;
+        }
+    }
 
     // 网关
     types.GateMessage = root.lookupType('gatepb.Message');

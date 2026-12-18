@@ -20,6 +20,7 @@ const { createQixiActivityService } = require('./activity-center/qixi');
 const { createQingMeiActivityService } = require('./activity-center/qingmei');
 const travelPassService = require('./activity-center/travel-pass');
 const friendRecallService = require('./activity-center/friend-recall');
+const { createTravelService } = require('./activity-center/travel');
 const { createPetDiaryService } = require('./activity-center/pet-diary');
 const {
     createEmptyCharityRedFlowerState,
@@ -546,7 +547,36 @@ function serializeMutation<T>(operation: () => Promise<T>): Promise<T> {
     return result;
 }
 
+const travelService = createTravelService({
+    types, sendMsgAsync, getBag, getBagItems, getServerTimeSec,
+    int64String, int64Number, itemDto, businessError, serializeMutation,
+    getFriendList: (forceSync: boolean, priority: 'low' | 'normal') => (
+        require('./friend/api').getAllFriends(forceSync, priority)
+    ),
+});
+
 module.exports = {
+    getTravelActivity: travelService.getTravelActivity,
+    getTravelTrip: travelService.getTravelTrip,
+    claimTravelInitialItem: travelService.claimTravelInitialItem,
+    claimTravelLetter: travelService.claimTravelLetter,
+    claimTravelSettle: travelService.claimTravelSettle,
+    placeTravelItem: travelService.placeTravelItem,
+    buyTravelFood: travelService.buyTravelFood,
+    withdrawTravelDog: travelService.withdrawTravelDog,
+    deployTravelDog: travelService.deployTravelDog,
+    getTravelPass: travelService.getTravelPass,
+    claimTravelPass: travelService.claimTravelPass,
+    getTravelInvites: travelService.getTravelInvites,
+    sendTravelInvite: travelService.sendTravelInvite,
+    acceptTravelInvite: travelService.acceptTravelInvite,
+    getTravelCardInbox: travelService.getTravelCardInbox,
+    claimTravelCardGift: travelService.claimTravelCardGift,
+    getBookProgress: travelService.getBookProgress,
+    claimBookProgressReward: travelService.claimBookProgressReward,
+    getTravelMap: travelService.getTravelMap,
+    getTravelDiaries: travelService.getTravelDiaries,
+    getTravelMemory: travelService.getTravelMemory,
     getTravelPassActivity: travelPassService.getTravelPassActivity,
     unlockTravelPass: travelPassService.unlockTravelPass,
     claimTravelPassTier: travelPassService.claimTravelPassTier,

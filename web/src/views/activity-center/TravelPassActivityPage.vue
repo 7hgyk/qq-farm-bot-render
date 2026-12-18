@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import ActivityHeader from '@/components/activity/ActivityHeader.vue'
 import ActivityShell from '@/components/activity/ActivityShell.vue'
+import PetTravelTab from '@/components/activity/PetTravelTab.vue'
 import api from '@/api'
 import { useAccountStore } from '@/stores/account'
 import { useToastStore } from '@/stores/toast'
@@ -15,6 +16,8 @@ const activity = ref<any>(null)
 const loading = ref(false)
 const busy = ref(false)
 const error = ref('')
+const tab = ref<'pass' | 'travel'>('pass')
+const refreshToken = ref(0)
 
 const remaining = computed(() => {
   const end = Number(activity.value?.endTime || 0)
@@ -29,6 +32,15 @@ const progressPercent = computed(() => {
   const target = Number(activity.value?.progress?.target || 0)
   return target > 0 ? Math.min(100, Math.max(0, Math.round(current / target * 100))) : 0
 })
+const reachedCount = computed(() => (activity.value?.tiers || []).filter((tier: any) => tier.conditions?.[0]?.reached).length)
+const claimedCount = computed(() => (activity.value?.tiers || []).filter((tier: any) => tier.state === 3).length)
+const claimableCount = computed(() => (activity.value?.tiers || []).filter((tier: any) => tier.state === 2).length)
+function tierStateLabel(tier: any): string {
+  return tier?.state === 3 ? '已领取' : tier?.state === 2 ? '可领取' : '未达成'
+}
+function tierStateClass(tier: any): string {
+  return tier?.state === 3 ? 'is-claimed' : tier?.state === 2 ? 'is-claimable' : 'is-locked'
+}
 
 function errorMessage(value: any): string {
   return value?.response?.data?.error || value?.message || '请求失败'
@@ -49,6 +61,7 @@ async function load() {
     error.value = errorMessage(err)
   } finally {
     loading.value = false
+    refreshToken.value += 1
   }
 }
 
@@ -107,7 +120,13 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
       <div v-else-if="loading && !activity" class="tp-state"><strong>正在加载川蜀纪行</strong></div>
       <div v-else-if="error && !activity" class="tp-state"><strong>加载失败</strong><span>{{ error }}</span></div>
       <main v-else class="tp-content">
+        <div class="tp-tabs" role="tablist">
+          <button type="button" role="tab" :aria-selected="tab === 'pass'" :class="{ active: tab === 'pass' }" @click="tab = 'pass'">纪行奖励</button>
+          <button type="button" role="tab" :aria-selected="tab === 'travel'" :class="{ active: tab === 'travel' }" @click="tab = 'travel'">前往旅行</button>
+        </div>
         <div v-if="error" class="tp-error" role="status">{{ error }}</div>
+        <PetTravelTab v-if="tab === 'travel'" :account-id="String(currentAccountId || '')" :refresh-token="refreshToken" :active="!!activity?.active" />
+        <template v-else>
         <section v-if="activity" class="tp-card tp-summary">
           <div class="tp-level">
             <div class="tp-level-badge">
@@ -121,6 +140,7 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
               </div>
               <div class="tp-bar"><i :style="{ width: `${progressPercent}%` }" /></div>
               <span class="tp-sub">当前积分 {{ activity.points }} · 最高 {{ activity.maxLevel }} 级</span>
+              <span class="tp-sub tp-state-summary">已解锁 {{ reachedCount }} 级 · 已领取 {{ claimedCount }} 档 · 可领取 {{ claimableCount }} 档</span>
             </div>
           </div>
           <div class="tp-actions">
@@ -152,8 +172,12 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
               </span>
               <span v-if="!tier.freeRewards?.length" class="tp-none">—</span>
             </div>
-            <div class="tp-lv"><span class="tp-lv-badge">{{ tier.id }}</span></div>
-            <div class="tp-rewards tp-advanced">
+            <div class="tp-lv">
+              <span class="tp-lv-badge">{{ tier.id }}</span>
+              <span class="tp-tier-state" :class="tierStateClass(tier)">{{ tierStateLabel(tier) }}</span>
+            </div>
+            <div class="tp-rewards tp-advanced" :class="{ 'tp-advanced--locked': !activity.unlocked }">
+              <span v-if="!activity.unlocked" class="tp-lock-inline">进阶未解锁</span>
               <span v-for="reward in tier.rewards" :key="reward.id" class="tp-chip" :title="reward.name">
                 <img v-if="reward.image" :src="reward.image" alt="" loading="lazy" />{{ reward.name }} ×{{ reward.count }}
               </span>
@@ -165,6 +189,7 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
           <summary>活动说明</summary>
           <p v-for="(line, index) in activity.rules" :key="index">{{ line }}</p>
         </details>
+        </template>
       </main>
     </div>
   </ActivityShell>
@@ -172,6 +197,9 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
 
 <style scoped>
 .tp-page { position: relative; min-height: 0; height: 100%; }
+.tp-tabs { display: flex; gap: 8px; }
+.tp-tabs button { flex: 1; padding: 8px 10px; border: 1px solid var(--ui-border); border-radius: 10px; background: rgba(255,255,255,.7); color: var(--ui-muted); font-size: 13px; }
+.tp-tabs button.active { border-color: #2a9d63; color: #1f7a4b; background: #eef8f2; font-weight: 600; }
 .tp-content { position: absolute; inset: calc(86px + env(safe-area-inset-top)) 12px 12px; overflow: auto; display: grid; gap: 12px; align-content: start; }
 .tp-state { position: absolute; inset: calc(86px + env(safe-area-inset-top)) 0 0; display: grid; place-content: center; gap: 8px; text-align: center; color: var(--ui-muted); }
 @media (max-width: 900px) {
@@ -194,9 +222,17 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
 .tp-unlock { font-size: 12px; color: var(--ui-muted); }
 .tp-chip { display: inline-flex; align-items: center; gap: 3px; margin: 1px 3px 1px 0; padding: 2px 5px; border-radius: 8px; background: rgba(0,0,0,.05); font-size: 11px; max-width: 100%; }
 .tp-chip img { width: 20px; height: 20px; object-fit: contain; flex: none; }
-.tp-tier-head { display: grid; grid-template-columns: 1fr 44px 1fr; text-align: center; font-size: 12px; color: #8a6a2a; padding-bottom: 6px; }
+.tp-tier-head { display: grid; grid-template-columns: 1fr 64px 1fr; text-align: center; font-size: 12px; color: #8a6a2a; padding-bottom: 6px; }
 .tp-tier-list { display: grid; gap: 6px; }
-.tp-tier-row { display: grid; grid-template-columns: 1fr 44px 1fr; gap: 6px; align-items: center; padding: 6px; border-radius: 10px; background: #fbf6ec; }
+.tp-tier-row { display: grid; grid-template-columns: 1fr 64px 1fr; gap: 6px; align-items: center; padding: 6px; border-radius: 10px; background: #fbf6ec; }
+.tp-tier-state { display: block; margin-top: 2px; font-size: 10px; text-align: center; }
+.tp-tier-state.is-claimed { color: #7a8b7f; }
+.tp-tier-state.is-claimable { color: #1f8a55; font-weight: 600; }
+.tp-tier-state.is-locked { color: #a99b82; }
+.tp-advanced--locked .tp-chip { opacity: .45; }
+.tp-lock-inline { display: block; width: 100%; text-align: right; font-size: 10px; color: #a99b82; }
+.tp-state-summary { color: #3d7a58; }
+.tp-level-body { gap: 3px; }
 .tp-tier-row.locked { opacity: .6; }
 .tp-tier-row.claimable { outline: 1px solid #2a9d63; }
 .tp-tier-row.claimed { opacity: .8; }
