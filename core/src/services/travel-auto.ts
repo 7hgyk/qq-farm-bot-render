@@ -152,19 +152,16 @@ export function canGuard(dog: any, tripDogId: string): boolean {
 }
 
 /**
- * 按旅行加点降序选出游狗：空闲的直接用；守护中但其余状态正常的先收回再出游；
- * 休息 / 旅行 / 疲劳的跳过继续往下找。
+ * 随机选一只可以出游的狗：已解锁、空闲、不在休息/疲劳中，且**必须不在看家**。
  *
- * 只看 ranked[0] 是否守护是不够的：高加点狗旅行回来在休息、次高加点狗在看护时，
- * 整轮会判「没有可出游的宠物犬」而一直不出发。
+ * 按用户要求，不再按旅行加点排序，也不再召回看家犬去旅行；看家位保持不动。
+ * 其余狗（休息/旅行/疲劳/未解锁）同样跳过。没有可选的狗时返回 null。
  */
-export function pickTripDog(dogs: any[], allowGuardSwap = false): { dog: any; needWithdraw: boolean } | null {
-    for (const dog of rankTravelDogs(dogs)) {
-        if (canTravel(dog)) return { dog, needWithdraw: false };
-        if (allowGuardSwap && dog.guarding === true && canTravel({ ...dog, guarding: false }))
-            return { dog, needWithdraw: true };
-    }
-    return null;
+export function pickTripDog(dogs: any[], _allowGuardSwap = false): { dog: any; needWithdraw: boolean } | null {
+    const candidates = (Array.isArray(dogs) ? dogs : []).filter((dog: any) => canTravel(dog));
+    if (!candidates.length) return null;
+    const dog = candidates[Math.floor(Math.random() * candidates.length)];
+    return { dog, needWithdraw: false };
 }
 
 /** 当前守护位上的狗 id：优先读服务层下发的 guardDogId，再用狗卡片上的 guarding 兜底。 */
@@ -593,7 +590,7 @@ async function runTravelAutomation(automation: any, deps: any): Promise<any> {
 }
 
 /**
- * 出发这一步：按加点降序选狗（遇到守护中的狗先收回）→ 选高等级食物（缺货则按货币开关买）
+ * 出发这一步：随机选一只未在看家的空闲狗 → 选高等级食物（缺货则按货币开关买）
  * → 选有库存的玩具 → PlaceItem → 守护位空着时补一只空闲狗看护。
  * 任何一步读不到确认状态就停，不拿旧快照继续发写请求。
  */
@@ -664,8 +661,8 @@ async function startTrip(automation: any, deps: any, initialState: any, ctx: any
         let reason = ranked.length
             ? `没有可出游的宠物犬（${ranked.map(describeDog).join('、')}）`
             : '没有可出游的宠物犬（都在旅行、守护或未解锁）';
-        if (guarding.length && !allowGuardSwap)
-            reason += `；${guarding.map((row: any) => row.name || row.id).join('、')} 在守护中，开启「看护换岗」后可召回出游`;
+        if (guarding.length)
+            reason += `；看家中的 ${guarding.map((row: any) => row.name || row.id).join('、')} 不参与随机出游`;
         skip('no-dog', reason);
         return;
     }

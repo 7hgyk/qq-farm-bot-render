@@ -197,7 +197,7 @@ const ranchFeedStages = [
               <BaseSwitch v-model="settings.automation.travel_auto_claim_letter" label="自动领取信件" />
               <BaseSwitch v-model="settings.automation.travel_auto_claim_pass" label="自动领取川蜀战令" />
               <BaseSwitch v-model="settings.automation.travel_auto_claim_initial" label="自动领取见面礼" />
-              <BaseSwitch v-model="settings.automation.travel_auto_guard_swap" label="自动看护换岗" />
+              <BaseSwitch v-model="settings.automation.travel_auto_guard_swap" label="出发后自动补看护位" />
               <BaseSwitch v-model="settings.automation.travel_auto_buy_food" label="缺货时自动买食物" />
               <BaseSwitch v-model="settings.automation.travel_auto_claim_card" label="自动收取明信片" />
               <BaseSwitch v-model="settings.automation.travel_auto_claim_book_progress" label="自动领取图鉴进度" />
@@ -383,7 +383,7 @@ const ranchFeedStages = [
               <BaseSwitch v-model="settings.automation.travel_auto_claim_letter" label="自动领取信件" />
               <BaseSwitch v-model="settings.automation.travel_auto_claim_pass" label="自动领取川蜀战令" />
               <BaseSwitch v-model="settings.automation.travel_auto_claim_initial" label="自动领取见面礼" />
-              <BaseSwitch v-model="settings.automation.travel_auto_guard_swap" label="自动看护换岗" />
+              <BaseSwitch v-model="settings.automation.travel_auto_guard_swap" label="出发后自动补看护位" />
               <BaseSwitch v-model="settings.automation.travel_auto_buy_food" label="缺货时自动买食物" />
               <BaseSwitch v-model="settings.automation.travel_auto_claim_card" label="自动收取明信片" />
               <BaseSwitch v-model="settings.automation.travel_auto_claim_book_progress" label="自动领取图鉴进度" />
