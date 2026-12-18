@@ -18,6 +18,7 @@ const busy = ref(false)
 const error = ref('')
 const tab = ref<'pass' | 'travel'>('pass')
 const refreshToken = ref(0)
+const onlyUnlocked = ref(false)
 
 const remaining = computed(() => {
   const end = Number(activity.value?.endTime || 0)
@@ -35,8 +36,9 @@ const progressPercent = computed(() => {
 const reachedCount = computed(() => (activity.value?.tiers || []).filter((tier: any) => tier.conditions?.[0]?.reached).length)
 const claimedCount = computed(() => (activity.value?.tiers || []).filter((tier: any) => tier.state === 3).length)
 const claimableCount = computed(() => (activity.value?.tiers || []).filter((tier: any) => tier.state === 2).length)
+const visibleTiers = computed(() => (activity.value?.tiers || []).filter((tier: any) => !onlyUnlocked.value || tier.conditions?.[0]?.reached))
 function tierStateLabel(tier: any): string {
-  return tier?.state === 3 ? '已领取' : tier?.state === 2 ? '可领取' : '未达成'
+  return tier?.state === 3 ? '已领取' : tier?.state === 2 ? '已解锁·可领取' : '未解锁'
 }
 function tierStateClass(tier: any): string {
   return tier?.state === 3 ? 'is-claimed' : tier?.state === 2 ? 'is-claimable' : 'is-locked'
@@ -157,11 +159,17 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
           </div>
         </section>
         <section v-if="activity" class="tp-tier-list">
+          <div class="tp-tier-bar">
+            <span>全部 {{ activity.tiers?.length || 0 }} 档</span>
+            <button type="button" class="tp-filter" :class="{ active: onlyUnlocked }" @click="onlyUnlocked = !onlyUnlocked">
+              {{ onlyUnlocked ? '显示全部档位' : '只看已解锁' }}
+            </button>
+          </div>
           <div class="tp-tier-head">
             <span>免费奖励</span><span>等级</span><span>进阶奖励</span>
           </div>
           <article
-            v-for="tier in activity.tiers"
+            v-for="tier in visibleTiers"
             :key="tier.id"
             class="tp-tier-row"
             :class="{ reached: tier.conditions?.[0]?.reached, claimed: tier.state === 3, claimable: tier.state === 2, locked: tier.state === 1 }"
@@ -232,6 +240,9 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
 .tp-advanced--locked .tp-chip { opacity: .45; }
 .tp-lock-inline { display: block; width: 100%; text-align: right; font-size: 10px; color: #a99b82; }
 .tp-state-summary { color: #3d7a58; }
+.tp-tier-bar { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--ui-muted); }
+.tp-filter { border: 1px solid var(--ui-border); border-radius: 8px; padding: 3px 8px; background: #fff; color: var(--ui-muted); font-size: 11px; }
+.tp-filter.active { border-color: #2a9d63; color: #1f7a4b; background: #eef8f2; }
 .tp-level-body { gap: 3px; }
 .tp-tier-row.locked { opacity: .6; }
 .tp-tier-row.claimable { outline: 1px solid #2a9d63; }
