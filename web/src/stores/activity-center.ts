@@ -903,7 +903,7 @@ export function normalizeActivityDirectory(value: unknown): ActivityDirectoryIte
     const gameplayKey = text(entry.gameplayKey, entry.gameplay_key)
     const rawGameplayTargets = first(entry.gameplayTargets, entry.gameplay_targets)
     const gameplayTargets = Array.isArray(rawGameplayTargets)
-      ? rawGameplayTargets.map(value => text(value)).filter((value): value is ActivityTabKey => ['travel', 'constellation', 'shop', 'solar', 'qixi', 'qingmei', 'charity', 'weather', 'pet', 'wish', 'happy', 'milk', 'muge', 'mapleMarket'].includes(value))
+      ? rawGameplayTargets.map(value => text(value)).filter((value): value is ActivityTabKey => ['travel', 'constellation', 'shop', 'solar', 'qixi', 'qingmei', 'charity', 'weather', 'pet', 'wish', 'happy', 'milk', 'muge', 'mapleMarket', 'travelPass', 'friendRecall'].includes(value))
       : []
     const id = text(entry.id, entry.activityId, entry.activity_id)
     const rawActivityIds = first(entry.activityIds, entry.activity_ids)
@@ -937,7 +937,7 @@ export function normalizeActivityDirectory(value: unknown): ActivityDirectoryIte
                         ? 'qingmei' as const
                         : gameplayKey === 'qixi' || normalizedDetailTarget === 'qixi'
                           ? 'qixi' as const
-                          : gameplayKey === 'stellar' || normalizedDetailTarget
+                          : gameplayKey === 'travelPass' || normalizedDetailTarget === 'travelPass' ? 'travelPass' as const : gameplayKey === 'friendRecall' || normalizedDetailTarget === 'friendRecall' ? 'friendRecall' as const : gameplayKey === 'stellar' || normalizedDetailTarget
                             ? 'stellar' as const
                             : null,
       gameplayTargets: gameplayTargets.length > 0 ? gameplayTargets : normalizedDetailTarget ? [normalizedDetailTarget] : [],
