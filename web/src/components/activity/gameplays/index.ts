@@ -19,6 +19,8 @@ const gameplayModules: Record<ActivityGameplayKey, ActivityGameplayModule> = {
   qingmei: qingMeiGameplay,
   charity: charityGameplay,
   weather: weatherGameplay,
+  travelPass: { key: 'travelPass', defaultTab: 'travelPass', tabs: ['travelPass'] },
+  friendRecall: { key: 'friendRecall', defaultTab: 'friendRecall', tabs: ['friendRecall'] },
 }
 
 function inferGameplayKey(activity: ActivityDirectoryItemDto): ActivityGameplayKey | null {
@@ -38,6 +40,10 @@ function inferGameplayKey(activity: ActivityDirectoryItemDto): ActivityGameplayK
     return 'qixi'
   if (activity.detailTarget === 'qingmei')
     return 'qingmei'
+  if (activity.detailTarget === 'friendRecall')
+    return 'friendRecall'
+  if (activity.detailTarget === 'travelPass')
+    return 'travelPass'
   if (activity.detailTarget)
     return 'stellar'
 
@@ -50,8 +56,12 @@ function inferGameplayKey(activity: ActivityDirectoryItemDto): ActivityGameplayK
     return 'weather'
   if (['2026081800', '2026081801', '2026081802'].some(id => activityIds.has(id)))
     return 'qixi'
-  if (['2026081200', '2026081201', '2026081202'].some(id => activityIds.has(id)))
+  if (['2026081200', '2026081201', '2026081202', '2026121700', '2026121701', '2026121702'].some(id => activityIds.has(id)))
     return 'qingmei'
+  if (['2026121600', '2026121601', '2026121602', '2026121603'].some(id => activityIds.has(id)))
+    return 'friendRecall'
+  if (['2026122500', '2026122501'].some(id => activityIds.has(id)))
+    return 'travelPass'
   if (['2026090900', '2026090901'].some(id => activityIds.has(id)))
     return 'charity'
 
@@ -62,8 +72,12 @@ function inferGameplayKey(activity: ActivityDirectoryItemDto): ActivityGameplayK
     return 'weather'
   if (name.includes('鹊桥寄情'))
     return 'qixi'
-  if (name.includes('青梅') || name.includes('青酿'))
+  if (name.includes('青梅') || name.includes('青酿') || name.includes('琼酿'))
     return 'qingmei'
+  if (name.includes('邀友兑好礼'))
+    return 'friendRecall'
+  if (name.includes('川蜀纪行'))
+    return 'travelPass'
   if (name.includes('公益小红花'))
     return 'charity'
   if (/千星|星砂|星宿|节令/.test(name))

@@ -278,6 +278,9 @@ async function loadProto(): Promise<void> {
     types.SetSplashedReply = root.lookupType('gamepb.activitypb.SetSplashedReply');
     types.GetGroupRequest = root.lookupType('gamepb.activitypb.GetGroupRequest');
     types.GetGroupReply = root.lookupType('gamepb.activitypb.GetGroupReply');
+    for (const name of ['FriendRecallTier', 'FriendRecallRecord', 'ActivityBodyFriendRecall', 'FriendRecallShopStock', 'FriendRecallShopGoods', 'ActivityBodyFriendRecallShop']) {
+        types[name] = root.lookupType(`gamepb.activitypb.${name}`);
+    }
     types.QueryActivityRequest = root.lookupType('gamepb.activitypb.QueryActivityRequest');
     types.ExchangeShopOperateParams = root.lookupType('gamepb.activitypb.ExchangeShopOperateParams');
     types.ExchangeShopRequest = root.lookupType('gamepb.activitypb.ExchangeShopRequest');

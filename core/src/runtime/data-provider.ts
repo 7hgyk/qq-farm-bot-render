@@ -179,8 +179,12 @@ function createDataProvider(options: DataProviderOptions) {
             callWorkerApi(resolveAccountRefId(accountRef), 'getPetProtectLogs')
         ),
         getDailyGifts: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getDailyGiftOverview', true),
+        getTravelPassActivity: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getTravelPassActivity'),
+        unlockTravelPass: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'unlockTravelPass'),
+        claimTravelPassTier: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'claimTravelPassTier'),
+        getFriendRecallActivity: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getFriendRecallActivity'),
+        exchangeFriendRecallGoods: (accountRef: string, goodsId: unknown, count: unknown) => callWorkerApi(resolveAccountRefId(accountRef), 'exchangeFriendRecallGoods', goodsId, count),
         getActivityDirectorySnapshot: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getActivityDirectorySnapshot'),
-        debugRawActivityList: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'debugRawActivityList'),
         getRanchActivityDirectorySnapshot: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getRanchActivityDirectorySnapshot'),
         getActivityCenterSnapshot: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getActivityCenterSnapshot'),
         getCurrentSeasonEvent: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getCurrentSeasonEvent'),

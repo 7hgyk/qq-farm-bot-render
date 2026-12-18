@@ -1110,9 +1110,6 @@ async function handleApiCall(msg: any): Promise<void> {
                 case 'getActivityDirectorySnapshot':
                     result = await require('../services/activity-center').getActivityDirectorySnapshot();
                     break;
-                case 'debugRawActivityList':
-                    result = await require('../services/activity-center').debugRawActivityList();
-                    break;
                 case 'getActivityCenterSnapshot':
                     result = await require('../services/activity-center').getActivityCenterSnapshot();
                     break;
@@ -1184,6 +1181,21 @@ async function handleApiCall(msg: any): Promise<void> {
                     break;
                 case 'claimSolarTerm':
                     result = await require('../services/activity-center').claimSolarTerm(String(args[0] || ''));
+                    break;
+                case 'getTravelPassActivity':
+                    result = await require('../services/activity-center').getTravelPassActivity();
+                    break;
+                case 'unlockTravelPass':
+                    result = await require('../services/activity-center').unlockTravelPass();
+                    break;
+                case 'claimTravelPassTier':
+                    result = await require('../services/activity-center').claimTravelPassTier();
+                    break;
+                case 'getFriendRecallActivity':
+                    result = await require('../services/activity-center').getFriendRecallActivity();
+                    break;
+                case 'exchangeFriendRecallGoods':
+                    result = await require('../services/activity-center').exchangeFriendRecallGoods(args[0], args[1]);
                     break;
                 case 'getCurrentQingMeiActivity':
                     result = await require('../services/activity-center').getCurrentQingMeiActivity();

@@ -18,6 +18,8 @@ const { createStellarActivityService } = require('./activity-center/stellar');
 const { createCharityActivityService } = require('./activity-center/charity');
 const { createQixiActivityService } = require('./activity-center/qixi');
 const { createQingMeiActivityService } = require('./activity-center/qingmei');
+const travelPassService = require('./activity-center/travel-pass');
+const friendRecallService = require('./activity-center/friend-recall');
 const { createPetDiaryService } = require('./activity-center/pet-diary');
 const {
     createEmptyCharityRedFlowerState,
@@ -532,13 +534,6 @@ async function getActivityDirectorySnapshot() {
     };
 }
 
-async function debugRawActivityList() {
-    const body = types.ActivityListRequest.encode({ game_scene_id: 1 }).finish();
-    const response = await sendMsgAsync('gamepb.activitypb.ActivityService', 'List', body);
-    const reply = types.ActivityListReply.decode(response.body);
-    return types.ActivityListReply.toObject(reply, { longs: String, bytes: String });
-}
-
 const petDiaryService = createPetDiaryService({
     types, sendMsgAsync, getBag, getBagItems, getServerTimeSec, itemDto,
     int64String, int64Number, textContent, businessError, positiveDecimal,
@@ -552,7 +547,11 @@ function serializeMutation<T>(operation: () => Promise<T>): Promise<T> {
 }
 
 module.exports = {
-    debugRawActivityList,
+    getTravelPassActivity: travelPassService.getTravelPassActivity,
+    unlockTravelPass: travelPassService.unlockTravelPass,
+    claimTravelPassTier: travelPassService.claimTravelPassTier,
+    getFriendRecallActivity: friendRecallService.getFriendRecallActivity,
+    exchangeFriendRecallGoods: friendRecallService.exchangeFriendRecallGoods,
     getPetDiary: petDiaryService.getPetDiary,
     operatePetDiary: petDiaryService.operatePetDiary,
     getPetDiaryRecords: petDiaryService.getPetDiaryRecords,
