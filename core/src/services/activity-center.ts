@@ -532,6 +532,13 @@ async function getActivityDirectorySnapshot() {
     };
 }
 
+async function debugRawActivityList() {
+    const body = types.ActivityListRequest.encode({ game_scene_id: 1 }).finish();
+    const response = await sendMsgAsync('gamepb.activitypb.ActivityService', 'List', body);
+    const reply = types.ActivityListReply.decode(response.body);
+    return types.ActivityListReply.toObject(reply, { longs: String, bytes: String });
+}
+
 const petDiaryService = createPetDiaryService({
     types, sendMsgAsync, getBag, getBagItems, getServerTimeSec, itemDto,
     int64String, int64Number, textContent, businessError, positiveDecimal,
@@ -545,6 +552,7 @@ function serializeMutation<T>(operation: () => Promise<T>): Promise<T> {
 }
 
 module.exports = {
+    debugRawActivityList,
     getPetDiary: petDiaryService.getPetDiary,
     operatePetDiary: petDiaryService.operatePetDiary,
     getPetDiaryRecords: petDiaryService.getPetDiaryRecords,

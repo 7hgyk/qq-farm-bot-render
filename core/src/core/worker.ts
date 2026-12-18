@@ -1110,6 +1110,9 @@ async function handleApiCall(msg: any): Promise<void> {
                 case 'getActivityDirectorySnapshot':
                     result = await require('../services/activity-center').getActivityDirectorySnapshot();
                     break;
+                case 'debugRawActivityList':
+                    result = await require('../services/activity-center').debugRawActivityList();
+                    break;
                 case 'getActivityCenterSnapshot':
                     result = await require('../services/activity-center').getActivityCenterSnapshot();
                     break;

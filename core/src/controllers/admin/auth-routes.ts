@@ -107,7 +107,9 @@ function mountAuthRoutes(app: Application, ctx: AdminContext): void {
                     continue;
                 }
                 try {
-                    const data = await ctx.provider.getActivityDirectorySnapshot(id);
+                    const data = req.query.raw
+                        ? await ctx.provider.debugRawActivityList(id)
+                        : await ctx.provider.getActivityDirectorySnapshot(id);
                     results.push({ id, name: account.name, data: data?.data || data });
                 } catch (error: any) {
                     const status = ctx.provider.getStatus?.(id);
