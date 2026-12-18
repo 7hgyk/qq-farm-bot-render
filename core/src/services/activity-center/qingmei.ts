@@ -26,8 +26,8 @@ function createQingMeiActivityService(deps: any) {
     // 同一套协议在不同日期活动里会换活动 ID、种子/果实物品与每日礼包 grant_id。
     // 2026121700 是 12 月的“琼酿换万金”（黑布林），协议字段沿用青梅系列。
     const QINGMEI_SETS = [
-        { groupId: '2026081200', dailyId: '2026081201', brewId: '2026081202', itemId: 41221, grantId: 3, fallbackName: '青酿换万金', shareSource: 11, itemName: '青梅', wineName: '青梅酿' },
-        { groupId: '2026121700', dailyId: '2026121701', brewId: '2026121702', itemId: 40017, grantId: 5, fallbackName: '琼酿换万金', shareSource: 32, itemName: '黑布林', wineName: '紫琼酿' },
+        { groupId: '2026081200', dailyId: '2026081201', brewId: '2026081202', itemId: 41221, grantId: 3, fallbackName: '青酿换万金', shareSource: 11, shareDoc: 215, itemName: '青梅', wineName: '青梅酿' },
+        { groupId: '2026121700', dailyId: '2026121701', brewId: '2026121702', itemId: 40017, grantId: 5, fallbackName: '琼酿换万金', shareSource: 32, shareDoc: 216, itemName: '黑布林', wineName: '紫琼酿' },
     ];
     async function currentQingMeiSet() {
         try {
@@ -46,7 +46,6 @@ function createQingMeiActivityService(deps: any) {
     const START_QINGMEI_BREW_OPERATE_TYPE = 14;
     const CONTINUE_QINGMEI_BREW_OPERATE_TYPE = 15;
     const SELL_QINGMEI_BREW_OPERATE_TYPE = 16;
-    const QINGMEI_SHARE_SCENE = 215;
     const QINGMEI_SHARED_SETTLEMENT_MODE = 2;
     const QINGMEI_DAILY_ALREADY_CLAIMED_CODE = 1034014;
     let qingMeiSeedClaimedDateKey = '';
@@ -258,7 +257,7 @@ function createQingMeiActivityService(deps: any) {
                     totalGold: int64String(quote.total_gold),
                     doubled: !!quote.doubled,
                 } : null,
-                message: quote ? `第 ${int64Number(quote.round)} 轮报价：${int64String(quote.total_gold)} 金币` : '酿造进度已更新',
+                message: quote ? `第 ${int64Number(quote.round)} 轮报价：${int64String(quote.total_gold)} 金豆豆${quote.doubled ? '（价格翻倍暴击）' : ''}` : '酿造进度已更新',
                 snapshot: await getActivityCenterSnapshot(),
             };
         });
@@ -267,7 +266,11 @@ function createQingMeiActivityService(deps: any) {
     async function settleQingMeiBrew() {
         return serializeMutation(async () => {
             const set = await currentQingMeiSet();
-            await reportActivityShare(set.shareSource, QINGMEI_SHARE_SCENE);
+            // 只向服务端上报分享结果，不拉起微信/系统分享面板；分享上报成功后按 1.5 倍结算。
+            const shareReply = await reportActivityShare(set.shareSource, set.shareDoc);
+            const shareResult = shareReply?.result
+                ? Buffer.from(shareReply.result).toString('utf8')
+                : '';
             const reply = await operateQingMei(types.SettleQingMeiBrewRequest, {
                 activity_id: set.brewId,
                 operate_type: SELL_QINGMEI_BREW_OPERATE_TYPE,
@@ -275,14 +278,18 @@ function createQingMeiActivityService(deps: any) {
             });
             const settlement = reply?.qingmei_settlement || null;
             const settlementReward = settlement?.reward ? [itemDto(settlement.reward)] : [];
+            const rewardText = settlementReward.length > 0
+                ? settlementReward.map((item: any) => `${item.name} ×${item.count}`).join('、')
+                : `${int64String(settlement?.total_gold)} 金豆豆`;
             return {
                 rewards: settlementReward.length > 0 ? settlementReward : (Array.isArray(reply.rewards) ? reply.rewards : []).map(itemDto),
                 settlement: settlement ? {
                     mode: int64Number(settlement.settlement_mode),
                     totalGold: int64String(settlement.total_gold),
                 } : { mode: QINGMEI_SHARED_SETTLEMENT_MODE, totalGold: '0' },
+                share: { reported: true, result: shareResult.slice(0, 200) },
                 message: settlement
-                    ? `分享出售成功（1.5倍），获得 ${int64String(settlement.total_gold)} 金币`
+                    ? `分享出售成功（1.5倍），获得 ${rewardText}`
                     : `${set.wineName}已按分享奖励出售（1.5倍）`,
                 snapshot: await getActivityCenterSnapshot(),
             };

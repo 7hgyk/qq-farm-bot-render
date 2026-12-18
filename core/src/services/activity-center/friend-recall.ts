@@ -111,21 +111,38 @@ function goodsFromCatalog(goods: any, balances: Record<string, number>, active: 
     };
 }
 
-function goodsFromPhysical(goods: any) {
+function goodsFromPhysical(goods: any, balances: Record<string, number>, active: boolean, now: number) {
     const itemId = toNum(goods?.item_id);
     const metadata = itemId > 0 ? getItemById(itemId) : undefined;
+    const costItemId = toNum(goods?.cost_item_id);
+    const costCount = toNum(goods?.cost_count);
+    const balance = balances[String(costItemId)] || 0;
+    const stocks = (Array.isArray(goods?.stocks) ? goods.stocks : []).map((stock: any) => ({
+        slot: toNum(stock?.slot),
+        time: toNum(stock?.time),
+        stock: toNum(stock?.stock),
+    }));
+    const currentStock = stocks.filter((stock: any) => stock.time <= now).sort((a: any, b: any) => b.time - a.time)[0];
+    const stockNow = currentStock ? currentStock.stock : 0;
+    const available = active && costCount > 0 && balance >= costCount && stockNow > 0;
+    const reason = !active ? '活动尚未开放或已经结束'
+        : balance < costCount ? '兑换券不足'
+            : stockNow <= 0 ? '当前档位暂无库存'
+                : '';
     return {
         goodsId: String(toNum(goods?.goods_id)),
         name: bytesText(goods?.name) || metadata?.name || `商品 #${toNum(goods?.goods_id)}`,
         item: { id: String(itemId), name: metadata?.name || `物品 #${itemId}`, image: itemId > 0 ? getItemImageById(itemId) : '', count: '1' },
-        costItemId: String(toNum(goods?.cost_item_id)),
-        costCount: String(toNum(goods?.cost_count)),
+        costItemId: String(costItemId),
+        costCount: String(costCount),
+        balance: String(balance),
+        stockNow,
+        available,
+        reason,
         unlockTime: toNum(goods?.unlock_time),
-        stocks: (Array.isArray(goods?.stocks) ? goods.stocks : []).map((stock: any) => ({
-            slot: toNum(stock?.slot),
-            time: toNum(stock?.time),
-            stock: toNum(stock?.stock),
-        })),
+        stocks,
+        field9: toNum(goods?.field_9),
+        field10: toNum(goods?.field_10),
         sortOrder: toNum(goods?.sort_order),
     };
 }
@@ -146,7 +163,7 @@ async function getFriendRecallActivity() {
         .map((goods: any) => goodsFromCatalog(goods, balances, active))
         .sort((left: any, right: any) => left.sortOrder - right.sortOrder);
     const physicalShop = (Array.isArray(physicalChild?.friend_recall_shop?.goods) ? physicalChild.friend_recall_shop.goods : [])
-        .map(goodsFromPhysical)
+        .map((goods: any) => goodsFromPhysical(goods, balances, active, now))
         .sort((left: any, right: any) => left.sortOrder - right.sortOrder);
     const coupon = item({ item_id: COUPON_ITEM_ID, count: balances[String(COUPON_ITEM_ID)] || 0 });
     return {
@@ -204,7 +221,38 @@ async function exchangeFriendRecallGoods(goodsIdInput: unknown, countInput: unkn
     });
 }
 
+/** 实物兑换（activity_id=2026121603，ExchangeShopRequest operate_type=1）。 */
+async function exchangeFriendRecallPhysical(goodsIdInput: unknown, countInput: unknown = 1) {
+    return serialize(async () => {
+        const goodsId = String(goodsIdInput ?? '').trim();
+        const count = toNum(countInput ?? 1);
+        if (!/^\d+$/.test(goodsId) || !Number.isSafeInteger(count) || count !== 1) fail('实物兑换参数无效（每件限兑 1 次）');
+        const state = await getFriendRecallActivity();
+        if (!state.active) fail('活动尚未开放或已经结束');
+        const goods = state.physicalShop.find((entry: any) => entry.goodsId === goodsId);
+        if (!goods) fail('实物商品不存在');
+        if (!goods.available) fail(goods.reason || '当前不可兑换');
+        const body = types.ExchangeShopRequest.encode(types.ExchangeShopRequest.create({
+            activity_id: PHYSICAL_SHOP_ID,
+            operate_type: EXCHANGE_OPERATE,
+            exchange_shop_operate: { goods_id: toNum(goodsId), count: 1 },
+        })).finish();
+        const response = await sendMsgAsync(SERVICE, 'Operate', body);
+        const reply = types.ActivityOperateReply.decode(response.body);
+        const teaReply = types.MilkTeaOperateReply.decode(response.body);
+        const rawAwards = (Array.isArray(reply?.rewards) && reply.rewards.length > 0)
+            ? reply.rewards
+            : (teaReply?.shop_buy?.awards || []);
+        return {
+            message: `已兑换实物 ${goods.name} ×1，礼包已发到仓库`,
+            rewards: items(rawAwards),
+            activity: await getFriendRecallActivity(),
+        };
+    });
+}
+
 export {
     getFriendRecallActivity,
     exchangeFriendRecallGoods,
+    exchangeFriendRecallPhysical,
 };

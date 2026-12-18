@@ -124,8 +124,15 @@ async function claimBenefit(): Promise<void> {
     const now = Date.now();
     try {
         const outcome = await dailyBenefit.claim();
+        // 服务端没有可领的免费商品时不能伪装成「今日已完成」：留状态、写日志，并按退避间隔复查。
+        if (outcome.skipped && !outcome.claimed) {
+            const reason = outcome.reason === 'no_gift' ? '服务端未下发免费福利商品' : '免费福利商品当前不可领取';
+            benefit = { ...benefit, doneToday: false, lastAt: 0, nextCheckAt: now + RETRY_MS, result: 'unavailable', lastError: `每日福利暂不可领：${reason}` };
+            log('牧场', benefit.lastError, { module: 'ranch', event: 'ranch_daily_benefit', result: 'skipped' });
+            return;
+        }
         benefit = { ...benefit, doneToday: true, lastAt: outcome.claimed && !outcome.skipped ? now : 0, nextCheckAt: 0, result: outcome.claimed ? 'ok' : 'none', lastError: '' };
-        if (!outcome.skipped) log('牧场', `每日福利已领取：${rewardText(outcome.rewards)}`, { module: 'ranch', event: 'ranch_daily_benefit', result: 'ok' });
+        log('牧场', `每日福利已领取：${rewardText(outcome.rewards)}`, { module: 'ranch', event: 'ranch_daily_benefit', result: 'ok' });
     } catch (error: any) {
         const unknown = isUnknown(error);
         benefit = { ...benefit, doneToday: unknown, lastAt: now, nextCheckAt: unknown ? 0 : now + RETRY_MS, result: 'error', lastError: String(error?.message || error) };

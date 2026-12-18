@@ -193,6 +193,7 @@ function createDataProvider(options: DataProviderOptions) {
         deployTravelDog: (accountRef: string, dogId: unknown) => callWorkerApi(resolveAccountRefId(accountRef), 'deployTravelDog', dogId),
         getFriendRecallActivity: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getFriendRecallActivity'),
         exchangeFriendRecallGoods: (accountRef: string, goodsId: unknown, count: unknown) => callWorkerApi(resolveAccountRefId(accountRef), 'exchangeFriendRecallGoods', goodsId, count),
+        exchangeFriendRecallPhysical: (accountRef: string, goodsId: unknown, count: unknown) => callWorkerApi(resolveAccountRefId(accountRef), 'exchangeFriendRecallPhysical', goodsId, count),
         getActivityDirectorySnapshot: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getActivityDirectorySnapshot'),
         getRanchActivityDirectorySnapshot: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getRanchActivityDirectorySnapshot'),
         getActivityCenterSnapshot: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getActivityCenterSnapshot'),

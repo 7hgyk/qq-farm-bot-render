@@ -33,6 +33,7 @@ const quotes = computed(() => (props.activity?.quoteTotals || []).map((total, in
   index: index + 1,
   unitPrice: props.activity?.quotePrices[index] || '0',
   total,
+  doubled: Number(props.activity?.quote?.round || 0) === index + 1 && !!props.activity?.quote?.doubled,
 })))
 
 function mutantTypeLabel(item: { mutantTypeNames?: string[], mutantTypes?: string[] }) {
@@ -152,15 +153,16 @@ function itemCount(uid: string) {
             :key="quote.index"
             class="quote"
           >
-            <span>第 {{ quote.index }} 轮</span>
-            <strong>{{ Number(quote.total).toLocaleString() }}</strong>
-            <small>单价 {{ quote.unitPrice }}</small>
+            <span>第 {{ quote.index }} 轮<em v-if="quote.doubled" class="quote-crit">价格翻倍暴击</em></span>
+            <strong>{{ Number(quote.total).toLocaleString() }} 金豆豆</strong>
+            <small>单价 {{ quote.unitPrice }} 金豆豆</small>
           </div>
           <div v-for="index in Math.max(0, activity.maxRounds - quotes.length)" :key="`pending-${index}`" class="quote pending">
             <span>第 {{ quotes.length + index }} 轮</span>
             <strong>待酿造</strong>
           </div>
         </div>
+        <p v-if="activity.quote?.doubled" class="crit-hint">本轮触发价格翻倍暴击，出售时按当前报价计算；分享出售另有 1.5 倍。</p>
         <div class="brew-actions">
           <button type="button" class="continue-button" :disabled="busy || !activity.actions.continue.enabled" @click="emit('continue')">
             继续酿造
@@ -454,6 +456,7 @@ function itemCount(uid: string) {
   background: rgba(255, 255, 255, 0.56);
 }
 .quote span,
+.quote .quote-crit { margin-left: 4px; padding: 1px 4px; border-radius: 6px; background: #fff0d6; color: #c46a00; font-size: 10px; font-style: normal; }
 .quote small {
   font-size: 10px;
 }
@@ -471,6 +474,7 @@ function itemCount(uid: string) {
   color: #728079;
   font-size: 12px;
 }
+.crit-hint { margin: 6px 0 0; font-size: 11px; color: #c46a00; }
 .brew-actions {
   display: grid;
   grid-template-columns: 1fr 1.35fr;

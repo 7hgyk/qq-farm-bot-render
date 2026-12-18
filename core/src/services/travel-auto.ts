@@ -183,8 +183,24 @@ export function guardDogIdOf(state: any): string {
     return row ? String(row.id) : '';
 }
 
-/** 已解锁的高等级食物优先；库存为 0 时只在允许该货币购买时作为候选。 */
-export function pickTravelFood(state: any, automation: any): any | null {
+function travelFoodPlaceMax(food: any): number {
+    return Math.max(1, number(food?.placeMax) || 1);
+}
+
+function canBuyTravelFood(food: any, automation: any): boolean {
+    if (automation?.travel_auto_buy_food !== true) return false;
+    if (!food?.shop?.goodsId) return false;
+    const switchKey = CURRENCY_SWITCH[String(food.shop?.currency_id || '')]
+        || CURRENCY_NAME_SWITCH[String(food.currency || '')];
+    return !!switchKey && automation[switchKey] === true;
+}
+
+/**
+ * 计划本次出发的食物：优先把已解锁食物补到该食物的 placeMax（默认 9 份），
+ * 已有库存先用，差额在允许货币购买时自动补；不能买时用现有库存。
+ * 多个候选按本次可用份数优先，其次等级/稀有度。
+ */
+export function planTravelFood(state: any, automation: any): { food: any; useCount: number; buyCount: number } | null {
     const foods = (state?.foods || [])
         .filter((food: any) => food && food.unlocked === true)
         .slice()
@@ -193,23 +209,43 @@ export function pickTravelFood(state: any, automation: any): any | null {
             || number(b.unlockLevel) - number(a.unlockLevel)
             || number(b.rarity) - number(a.rarity)
             || number(b.id) - number(a.id));
+    let best: { food: any; useCount: number; buyCount: number } | null = null;
     for (const food of foods) {
-        if (number(food.owned) > 0) return food;
-        if (automation?.travel_auto_buy_food !== true) continue;
-        if (!food.shop?.goodsId) continue;
-        const switchKey = CURRENCY_SWITCH[String(food.shop?.currency_id || '')]
-            || CURRENCY_NAME_SWITCH[String(food.currency || '')];
-        if (switchKey && automation[switchKey] === true) return food;
+        const owned = Math.max(0, Math.floor(number(food.owned)));
+        const max = travelFoodPlaceMax(food);
+        const canBuy = canBuyTravelFood(food, automation);
+        const useCount = Math.min(max, owned + (canBuy ? max : 0));
+        if (useCount < 1) continue;
+        const candidate = { food, useCount, buyCount: Math.max(0, useCount - owned) };
+        if (!best
+            || candidate.useCount > best.useCount
+            || (candidate.useCount === best.useCount && number(candidate.food.level) > number(best.food.level))) {
+            best = candidate;
+        }
     }
-    return null;
+    return best;
 }
 
-/** 玩具只从有库存的里挑，优先稀有度高的；全没库存就返回 null（不带玩具出发）。 */
+/** 兼容旧调用：只返回选中的食物。 */
+export function pickTravelFood(state: any, automation: any): any | null {
+    return planTravelFood(state, automation)?.food || null;
+}
+
+/**
+ * 玩具最优选择：
+ * 1. 特殊玩具（绣花，70110000）优先 —— 提高进入隐藏地点/获得藏品的概率；
+ * 2. 其次按普通玩具的稀有度（茶杯4 / 火把3 / 麻将2 / 小铜锅1）。
+ * 全没库存返回 null（不带玩具出发）。
+ */
 export function pickTravelToy(state: any): any | null {
     return (state?.toys || [])
         .filter((toy: any) => toy && number(toy.count) > 0)
         .slice()
-        .sort((a: any, b: any) => number(b.rarity) - number(a.rarity) || number(b.id) - number(a.id))[0] || null;
+        .sort((a: any, b: any) => {
+            const specialA = String(a.id) === '70110000' || a.type === '特殊玩具' ? 1 : 0;
+            const specialB = String(b.id) === '70110000' || b.type === '特殊玩具' ? 1 : 0;
+            return specialB - specialA || number(b.rarity) - number(a.rarity) || number(b.id) - number(a.id);
+        })[0] || null;
 }
 
 /** 一轮自动化；依赖全部注入，便于单测且不直接绑定 worker。 */
@@ -679,39 +715,45 @@ async function startTrip(automation: any, deps: any, initialState: any, ctx: any
     }
     const dog = pick.dog;
 
-    // 食物：已解锁的高等级优先；选中那份库存为 0 时按允许货币买 1 份，买完重读确认。
-    let food = pickTravelFood(state, automation);
-    if (!food) {
+    // 食物：用现有库存，并按允许货币自动补到 placeMax（默认 9 份），本次按上限出发。
+    const foodPlan = planTravelFood(state, automation);
+    if (!foodPlan) {
         skip('no-food', '没有已解锁且可购买（货币开关允许）的行囊食物，跳过出发');
         return;
     }
-    if (number(food.owned) <= 0) {
-        if (automation.travel_auto_buy_food !== true || !food.shop?.goodsId) {
-            skip('no-food', '高等级食物库存为 0 且不允许自动购买，跳过出发');
-            return;
-        }
-        const bought = await run(`购买「${food.name || food.id}」`, 'buy-food', () => deps.buyTravelFood(food.shop.goodsId, 1));
-        if (!bought) return;
-        summary.bought++;
-        tlog(`已购买「${food.name || food.id}」×1（${food.currency || food.shop?.currency_id || ''} ${number(food.price)}）`, 'success', { action: 'buy-food', goodsId: food.shop.goodsId });
-        await pause(STEP_SPACER_MS);
-        try { state = await refresh(); }
-        catch (error: any) {
-            summary.errors++;
-            tlog(`购买后刷新状态失败: ${error?.message || error}，本轮不出发`, 'error', { action: 'refresh' });
-            return;
-        }
-        const fresh = (state?.foods || []).find((row: any) => String(row.id) === String(food.id));
-        if (!fresh || number(fresh.owned) <= 0) {
-            summary.errors++;
-            tlog(`购买后「${food.name || food.id}」库存仍为 0，本轮不出发`, 'error', { action: 'buy-food' });
-            return;
-        }
-        food = fresh;
-        // 买完可能同时改了狗/玩具状态（服务端回包是全量状态），重新按加点确认出游狗。
-        if (!rankTravelDogs(effectiveDogs(state)).some((row: any) => String(row.id) === String(dog.id) && canTravel(row))) {
-            skip('dog-state-changed', '购买后宠物犬状态变化，本轮不出发，下一轮重新选狗');
-            return;
+    let food: any = foodPlan.food;
+    let foodUseCount = foodPlan.useCount;
+    const buyCount = foodPlan.buyCount;
+    if (buyCount > 0) {
+        const bought = await run(`购买「${food.name || food.id}」×${buyCount}`, 'buy-food', () => deps.buyTravelFood(food.shop.goodsId, buyCount));
+        if (!bought) {
+            // 购买失败（例如余额不足）时，有库存就带现有库存出发，避免整轮卡住。
+            const ownedNow = Math.floor(number(food.owned));
+            if (ownedNow <= 0) return;
+            foodUseCount = Math.min(travelFoodPlaceMax(food), ownedNow);
+        } else {
+            summary.bought++;
+            tlog(`已购买「${food.name || food.id}」×${buyCount}（${food.currency || food.shop?.currency_id || ''} ${number(food.price) * buyCount}）`, 'success', { action: 'buy-food', goodsId: food.shop.goodsId, count: buyCount });
+            await pause(STEP_SPACER_MS);
+            try { state = await refresh(); }
+            catch (error: any) {
+                summary.errors++;
+                tlog(`购买后刷新状态失败: ${error?.message || error}，本轮不出发`, 'error', { action: 'refresh' });
+                return;
+            }
+            const fresh = (state?.foods || []).find((row: any) => String(row.id) === String(food.id));
+            if (!fresh || number(fresh.owned) <= 0) {
+                summary.errors++;
+                tlog(`购买后「${food.name || food.id}」库存仍为 0，本轮不出发`, 'error', { action: 'buy-food' });
+                return;
+            }
+            food = fresh;
+            foodUseCount = Math.min(foodUseCount, travelFoodPlaceMax(fresh), Math.max(1, Math.floor(number(fresh.owned))));
+            // 买完可能同时改了狗/玩具状态，重新确认出游狗仍可出发。
+            if (!rankTravelDogs(effectiveDogs(state)).some((row: any) => String(row.id) === String(dog.id) && canTravel(row))) {
+                skip('dog-state-changed', '购买后宠物犬状态变化，本轮不出发，下一轮重新选狗');
+                return;
+            }
         }
     }
 
@@ -721,15 +763,15 @@ async function startTrip(automation: any, deps: any, initialState: any, ctx: any
         // 玩具没库存就不带：服务层会把空 toyId 变成省略的 toy 子消息。
         toyId: toy ? toy.id : '',
         dogId: dog.id,
-        foodCount: 1,
-        toyCount: 1,
+        foodCount: foodUseCount,
+        toyCount: toy ? 1 : 0,
     }));
     if (!trip) return;
     summary.trip++;
     // autoSettled：出发撞 1049003 时服务层已自动补领上一趟结算并重发成功。
     if (trip.autoSettled)
         tlog('出发前发现上一趟游历结算未领，已自动领取并重新出发', 'success', { action: 'auto-settle', dogId: dog.id });
-    tlog(`已出发：「${dog.name || dog.id}」带「${food.name || food.id}」×1${toy ? ` + 「${toy.name || toy.id}」×1` : '（无玩具库存，不带玩具）'}`, 'success', {
+    tlog(`已出发：「${dog.name || dog.id}」带「${food.name || food.id}」×${foodUseCount}${toy ? ` + 「${toy.name || toy.id}」×1` : '（无玩具库存，不带玩具）'}`, 'success', {
         action: 'place-item', dogId: dog.id, foodId: food.id, toyId: toy ? toy.id : '',
     });
 
@@ -869,6 +911,7 @@ module.exports = {
     pickTripDog,
     guardDogIdOf,
     travelWhiteList,
+    planTravelFood,
     pickTravelFood,
     pickTravelToy,
     isTraveling,

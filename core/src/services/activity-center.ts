@@ -582,6 +582,7 @@ module.exports = {
     claimTravelPassTier: travelPassService.claimTravelPassTier,
     getFriendRecallActivity: friendRecallService.getFriendRecallActivity,
     exchangeFriendRecallGoods: friendRecallService.exchangeFriendRecallGoods,
+    exchangeFriendRecallPhysical: friendRecallService.exchangeFriendRecallPhysical,
     getPetDiary: petDiaryService.getPetDiary,
     operatePetDiary: petDiaryService.operatePetDiary,
     getPetDiaryRecords: petDiaryService.getPetDiaryRecords,

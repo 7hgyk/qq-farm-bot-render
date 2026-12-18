@@ -1231,6 +1231,9 @@ async function handleApiCall(msg: any): Promise<void> {
                 case 'exchangeFriendRecallGoods':
                     result = await require('../services/activity-center').exchangeFriendRecallGoods(args[0], args[1]);
                     break;
+                case 'exchangeFriendRecallPhysical':
+                    result = await require('../services/activity-center').exchangeFriendRecallPhysical(args[0], args[1]);
+                    break;
                 case 'getCurrentQingMeiActivity':
                     result = await require('../services/activity-center').getCurrentQingMeiActivity();
                     break;

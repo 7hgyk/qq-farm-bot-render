@@ -12,6 +12,7 @@ const error = ref('')
 const dogId = ref('')
 const foodId = ref('')
 const foodCount = ref(1)
+const toyId = ref('')
 let ticker: number | undefined
 
 const headers = computed(() => ({ 'x-account-id': props.accountId }))
@@ -22,6 +23,7 @@ const starterPending = computed(() => !!trip.value?.starterPending)
 const pendingLetters = computed(() => (travel.value?.letters || []).filter((letter: any) => letter?.state === 1).length)
 const dogs = computed(() => travel.value?.dogs || [])
 const foods = computed(() => travel.value?.foods || [])
+const toys = computed(() => (travel.value?.toys || []).filter((toy: any) => Number(toy.count || 0) > 0))
 const canSendDogs = computed(() => dogs.value.filter((dog: any) => dog.unlocked && !dog.busy && !dog.resting && !dog.fatigued))
 const usableFoods = computed(() => foods.value.filter((food: any) => food.unlocked && Number(food.owned || 0) > 0))
 const buyable = computed(() => foods.value.find((food: any) => food.unlocked && food.shop?.goodsId))
@@ -37,12 +39,17 @@ function errorMessage(err: any): string {
   return err?.response?.data?.error || err?.message || '请求失败'
 }
 
+watch(foodId, () => { foodCount.value = countMax.value })
+watch(countMax, (max) => { if (foodCount.value > max || foodCount.value < 1) foodCount.value = max })
+
 function pickDefaults() {
   if (!canSendDogs.value.some((dog: any) => String(dog.id) === String(dogId.value)))
     dogId.value = String(canSendDogs.value[0]?.id || '')
   if (!usableFoods.value.some((food: any) => String(food.id) === String(foodId.value)))
     foodId.value = String(usableFoods.value[0]?.id || '')
-  if (foodCount.value > countMax.value) foodCount.value = countMax.value
+  if (!toys.value.some((toy: any) => String(toy.id) === String(toyId.value)))
+    toyId.value = ''
+  if (!foodCount.value || foodCount.value > countMax.value) foodCount.value = countMax.value
 }
 
 async function load() {
@@ -92,6 +99,7 @@ async function sendTrip() {
   }
   await act('/api/activity-center/travel/place', {
     dogId: dogId.value, foodId: foodId.value, foodCount: Math.max(1, Number(foodCount.value) || 1),
+    toyId: toyId.value || '', toyCount: toyId.value ? 1 : 0,
   }, '宠物已出发')
 }
 
@@ -176,18 +184,28 @@ onUnmounted(() => { if (ticker) window.clearInterval(ticker) })
           </option>
         </select>
       </label>
+      <label v-if="toys.length">
+        <span>玩具（可选）</span>
+        <select v-model="toyId" :disabled="busy">
+          <option value="">不带玩具</option>
+          <option v-for="toy in toys" :key="toy.id" :value="String(toy.id)">
+            {{ toy.name }} ×{{ toy.count }} · {{ toy.desc || '事件增益' }}
+          </option>
+        </select>
+      </label>
       <label>
-        <span>份数</span>
+        <span>份数（每份 4 小时，最多 {{ selectedFood?.placeMax || 9 }} 份）</span>
         <input v-model.number="foodCount" type="number" min="1" :max="countMax" :disabled="busy || !selectedFood">
       </label>
       <button type="button" class="pt-primary" :disabled="busy || !dogId || !foodId || Number(selectedFood?.owned || 0) <= 0" @click="sendTrip">
         {{ busy ? '处理中…' : '出发旅行' }}
       </button>
     </div>
+    <p v-if="!traveling" class="pt-hint">自动旅行会把可金币购买的已解锁食物补到每程上限，并带上库存中的玩具。</p>
     <p v-if="!traveling && !usableFoods.length" class="pt-hint">
       行囊里没有可用食物。可先
-      <button v-if="buyable" type="button" class="pt-link" :disabled="busy" @click="act('/api/activity-center/travel/food/buy', { goodsId: buyable.shop.goodsId, count: 1 }, '已购买 1 份食物')">
-        购买 1 份{{ buyable.name }}
+      <button v-if="buyable" type="button" class="pt-link" :disabled="busy" @click="act('/api/activity-center/travel/food/buy', { goodsId: buyable.shop.goodsId, count: buyable.placeMax || 9 }, `已购买 ${buyable.placeMax || 9} 份食物`)">
+        购买 {{ buyable.placeMax || 9 }} 份{{ buyable.name }}
       </button>
       ，或等自动旅行补充。
     </p>

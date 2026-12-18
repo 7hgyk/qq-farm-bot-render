@@ -10,4 +10,7 @@ export function mountPendingActivityRoutes({ app, ctx, withAccount, mountGet }: 
     app.post('/api/activity-center/friend-recall/exchange', withAccount((accountId: string, req: Request) => (
         ctx.provider.exchangeFriendRecallGoods(accountId, req.body?.goodsId, req.body?.count ?? 1)
     )));
+    app.post('/api/activity-center/friend-recall/physical-exchange', withAccount((accountId: string, req: Request) => (
+        ctx.provider.exchangeFriendRecallPhysical(accountId, req.body?.goodsId, 1)
+    )));
 }

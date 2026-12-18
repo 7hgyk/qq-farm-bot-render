@@ -67,6 +67,26 @@ async function exchange(goods: any) {
   }
 }
 
+async function exchangePhysical(goods: any) {
+  if (busy.value) return
+  const costName = goods.costItemId === activity.value?.coupon?.id ? activity.value?.coupon?.name : '活动兑换券'
+  if (!window.confirm(`确认消耗 ${costName}×${goods.costCount} 兑换实物 ${goods.name}？`)) return
+  busy.value = true
+  try {
+    const response = await api.post('/api/activity-center/friend-recall/physical-exchange', { goodsId: goods.goodsId, count: 1 }, {
+      headers: { 'x-account-id': String(currentAccountId.value) }, timeout: 30000, skipErrorToast: true,
+    } as any)
+    if (!response.data?.ok) throw new Error(response.data?.error || '实物兑换失败')
+    const data = response.data.data
+    activity.value = data?.activity || activity.value
+    toast.success(data?.message || '实物兑换成功')
+  } catch (err: any) {
+    toast.error(errorMessage(err))
+  } finally {
+    busy.value = false
+  }
+}
+
 watch(currentAccountId, () => { activity.value = null; void load() }, { immediate: true })
 </script>
 
@@ -92,8 +112,8 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
         <section v-if="activity" class="fr-card">
           <h3>已邀请好友 {{ activity.invited }} 位</h3>
           <div class="fr-tiers">
-            <div v-for="tier in activity.tiers" :key="tier.id" class="fr-tier">
-              <span>累计 {{ tier.threshold }} 位</span>
+            <div v-for="tier in activity.tiers" :key="tier.id" class="fr-tier" :class="{ reached: activity.invited >= tier.threshold }">
+              <span>累计 {{ tier.threshold }} 位<em v-if="activity.invited >= tier.threshold" class="fr-reached">已达成</em></span>
               <span class="fr-chip"><img v-if="tier.reward.image" :src="tier.reward.image" alt="" loading="lazy" />{{ tier.reward.name }} ×{{ tier.reward.count }}</span>
             </div>
           </div>
@@ -120,9 +140,10 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
               <img v-if="goods.item.image" :src="goods.item.image" alt="" loading="lazy" />
               <div class="fr-good-body">
                 <strong>{{ goods.name }}</strong>
-                <span class="fr-cost">库存档位 {{ goods.stocks?.map((s: any) => s.stock).join(' / ') || '--' }} · 需 {{ goods.costCount }} 兑换券</span>
+                <span class="fr-cost">当前库存 {{ goods.stockNow ?? '--' }} · 需 {{ goods.costCount }} {{ goods.costItemId === activity.coupon?.id ? activity.coupon.name : '兑换券' }}</span>
+                <em v-if="!goods.available">{{ goods.reason || '当前不可兑换' }}</em>
               </div>
-              <span class="fr-only">实物需游戏内兑换</span>
+              <NButton size="small" type="primary" :disabled="!goods.available || busy" :loading="busy" @click="exchangePhysical(goods)">兑换</NButton>
             </article>
             <p v-if="!activity.physicalShop.length" class="fr-empty">暂无实物商品</p>
           </div>
@@ -148,6 +169,8 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
 .fr-card h3 { margin: 0 0 8px; font-size: 16px; }
 .fr-tiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
 .fr-tier { display: flex; flex-direction: column; gap: 4px; font-size: 12px; padding: 6px; border-radius: 8px; background: rgba(0,0,0,.03); }
+.fr-tier.reached { background: #eef8f2; }
+.fr-reached { margin-left: 4px; padding: 0 4px; border-radius: 5px; background: #d7f0e1; color: #1f7a4b; font-size: 10px; font-style: normal; }
 .fr-chip { display: inline-flex; align-items: center; gap: 4px; }
 .fr-chip img { width: 18px; height: 18px; object-fit: contain; }
 .fr-extra { font-size: 11px; color: var(--ui-muted); margin: 8px 0 0; }

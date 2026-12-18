@@ -317,10 +317,11 @@ async function buyFreeGifts(force: boolean = false): Promise<number> {
 
     try {
         const goods: any[] = await getMallGoodsList(1);
-        const free: any[] = goods.filter((g: any) => !!g && g.is_free === true && g.is_available === true && !g.ad_only && !g.share?.share_only && toNum(g.price?.count) === 0 && Number(g.goods_id || 0) > 0);
+        const free: any[] = goods.filter((g: any) => !!g && g.is_free === true && !g.ad_only && !g.share?.share_only && toNum(g.price?.count) === 0 && Number(g.goods_id || 0) > 0);
+        // 找不到免费商品时不能直接标成今天已完成：商城可能尚未刷新/商品接口暂时没返回。
+        // 只有确认已领取或购买成功才落 done，未开放/暂时失败留给下一个冷却周期重试。
         if (!free.length) {
-            freeGiftDoneDateKey = getSystemDateKey();
-            log('商城', '今日暂无可领取免费礼包', {
+            log('商城', '今日暂未发现免费礼包，稍后重试', {
                 module: 'task',
                 event: FREE_GIFTS_DAILY_KEY,
                 result: 'none',
@@ -329,28 +330,47 @@ async function buyFreeGifts(force: boolean = false): Promise<number> {
         }
 
         let bought: number = 0;
+        let alreadyClaimed: number = 0;
+        let pending: number = 0;
         for (const g of free) {
+            const limit = g.purchase_limit;
+            const reached = !!limit && toNum(limit.limit_count) > 0 && toNum(limit.bought_count) >= toNum(limit.limit_count);
+            if (!g.is_available || reached) {
+                if (reached) alreadyClaimed += 1;
+                else pending += 1;
+                continue;
+            }
             try {
                 await purchaseMallGoods(Number(g.goods_id || 0), 1);
                 bought += 1;
             } catch {
-                // 单个失败跳过
+                pending += 1;
             }
         }
-        freeGiftDoneDateKey = getSystemDateKey();
-        if (bought > 0) {
-            freeGiftLastAt = Date.now();
-            log('商城', `自动购买免费礼包 x${bought}`, {
-                module: 'task',
-                event: FREE_GIFTS_DAILY_KEY,
-                result: 'ok',
-                count: bought,
-            });
+        if (bought > 0) freeGiftLastAt = Date.now();
+        if (pending === 0) {
+            freeGiftDoneDateKey = getSystemDateKey();
+            if (bought > 0) {
+                log('商城', `自动购买免费礼包 x${bought}`, {
+                    module: 'task',
+                    event: FREE_GIFTS_DAILY_KEY,
+                    result: 'ok',
+                    count: bought,
+                });
+            } else {
+                log('商城', `今日免费礼包已领取 x${alreadyClaimed}`, {
+                    module: 'task',
+                    event: FREE_GIFTS_DAILY_KEY,
+                    result: 'none',
+                    count: alreadyClaimed,
+                });
+            }
         } else {
-            log('商城', '本次未成功领取免费礼包', {
+            log('商城', `免费礼包有 ${pending} 项暂未成功，稍后重试`, {
                 module: 'task',
                 event: FREE_GIFTS_DAILY_KEY,
-                result: 'none',
+                result: bought > 0 ? 'ok' : 'none',
+                count: bought,
             });
         }
         return bought;
