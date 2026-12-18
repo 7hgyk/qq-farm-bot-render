@@ -127,10 +127,9 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
             <NButton v-if="!activity.unlocked" type="primary" size="small" :loading="busy" :disabled="!activity.active" @click="unlock">
               解锁进阶奖励
             </NButton>
-            <NButton v-else-if="activity.claimable" type="primary" size="small" :loading="busy" :disabled="!activity.active" @click="claim">
-              一键领取 ({{ activity.claimable }})
+            <NButton type="primary" size="small" :loading="busy" :disabled="!activity.active || !activity.claimable" @click="claim">
+              {{ activity.unlocked ? '一键领取' : '领取免费奖励' }}<template v-if="activity.claimable"> ({{ activity.claimable }})</template>
             </NButton>
-            <span v-else-if="activity.unlocked" class="tp-tag">进阶奖励已解锁</span>
           </div>
           <div v-if="!activity.unlocked" class="tp-unlock">
             解锁需要
@@ -172,9 +171,13 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
 </template>
 
 <style scoped>
-.tp-page { display: flex; flex-direction: column; min-height: 0; height: 100%; }
-.tp-content { flex: 1; min-height: 0; overflow: auto; padding: 12px; display: grid; gap: 12px; align-content: start; }
-.tp-state { flex: 1; display: grid; place-content: center; gap: 8px; text-align: center; color: var(--ui-muted); }
+.tp-page { position: relative; min-height: 0; height: 100%; }
+.tp-content { position: absolute; inset: calc(86px + env(safe-area-inset-top)) 12px 12px; overflow: auto; display: grid; gap: 12px; align-content: start; }
+.tp-state { position: absolute; inset: calc(86px + env(safe-area-inset-top)) 0 0; display: grid; place-content: center; gap: 8px; text-align: center; color: var(--ui-muted); }
+@media (max-width: 900px) {
+  .tp-content { inset: calc(72px + env(safe-area-inset-top)) 12px 12px; }
+  .tp-state { inset: calc(72px + env(safe-area-inset-top)) 0 0; }
+}
 .tp-card, .tp-tier-list, .tp-rules { border: 1px solid var(--ui-border); border-radius: 14px; background: rgba(255,255,255,.85); padding: 12px; }
 .tp-summary { display: grid; gap: 10px; background: linear-gradient(180deg, #fffaf0, #fff); }
 .tp-level { display: flex; gap: 12px; align-items: center; }

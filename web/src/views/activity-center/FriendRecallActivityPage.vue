@@ -137,9 +137,13 @@ watch(currentAccountId, () => { activity.value = null; void load() }, { immediat
 </template>
 
 <style scoped>
-.fr-page { display: flex; flex-direction: column; min-height: 0; height: 100%; }
-.fr-content { flex: 1; min-height: 0; overflow: auto; padding: 12px; display: grid; gap: 12px; align-content: start; }
-.fr-state { flex: 1; display: grid; place-content: center; gap: 8px; text-align: center; color: var(--ui-muted); }
+.fr-page { position: relative; min-height: 0; height: 100%; }
+.fr-content { position: absolute; inset: calc(86px + env(safe-area-inset-top)) 12px 12px; overflow: auto; display: grid; gap: 12px; align-content: start; }
+.fr-state { position: absolute; inset: calc(86px + env(safe-area-inset-top)) 0 0; display: grid; place-content: center; gap: 8px; text-align: center; color: var(--ui-muted); }
+@media (max-width: 900px) {
+  .fr-content { inset: calc(72px + env(safe-area-inset-top)) 12px 12px; }
+  .fr-state { inset: calc(72px + env(safe-area-inset-top)) 0 0; }
+}
 .fr-card, .fr-rules { border: 1px solid var(--ui-border); border-radius: 12px; background: rgba(255,255,255,.8); padding: 12px; }
 .fr-card h3 { margin: 0 0 8px; font-size: 16px; }
 .fr-tiers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }

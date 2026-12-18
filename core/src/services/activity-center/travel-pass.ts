@@ -136,7 +136,7 @@ async function getTravelPassActivity() {
         claimable,
         actions: {
             unlock: active && !fund.unlocked,
-            claim: active && !!fund.unlocked && claimable > 0,
+            claim: active && claimable > 0,
         },
     };
 }
@@ -167,7 +167,6 @@ async function claimTravelPassTier() {
     return serialize(async () => {
         const state = await getTravelPassActivity();
         if (!state.active) fail('活动尚未开放或已经结束');
-        if (!state.unlocked) fail('请先解锁通行证进阶奖励');
         const claimable = state.tiers.filter((tier: any) => tier.state === 2);
         if (!claimable.length) fail('暂无可领取的通行证奖励');
         const body = types.MilkTeaOperateRequest.encode({
@@ -181,7 +180,7 @@ async function claimTravelPassTier() {
         return {
             claimedTierIds,
             awards,
-            message: `已领取 ${claimedTierIds.length || claimable.length} 档通行证奖励`,
+            message: `${state.unlocked ? '已领取' : '已领取免费档'} ${claimedTierIds.length || claimable.length} 档通行证奖励`,
             activity: await getTravelPassActivity(),
         };
     });
