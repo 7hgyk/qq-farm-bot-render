@@ -26,6 +26,9 @@ const selectedIngredients = computed(() => ingredients.value
 const allSelected = computed(() => ingredients.value.length > 0 && selectedUids.value.size === ingredients.value.length)
 const selectedTotal = computed(() => selectedIngredients.value.reduce((sum, item) => sum + item.count, 0))
 const busy = computed(() => props.pendingSeed || props.pendingStart || props.pendingContinue || props.pendingSell)
+const itemName = computed(() => props.activity?.itemName || props.activity?.ingredient?.name || '青梅')
+const wineName = computed(() => props.activity?.wineName || '青梅酿')
+const seedButtonLabel = computed(() => props.activity?.dailySeed?.claimed ? '今日已领取' : `领取今日${itemName.value}种子`)
 const quotes = computed(() => (props.activity?.quoteTotals || []).map((total, index) => ({
   index: index + 1,
   unitPrice: props.activity?.quotePrices[index] || '0',
@@ -77,14 +80,14 @@ function itemCount(uid: string) {
     <header class="qingmei-hero">
       <span class="qingmei-kicker">限时酿造</span>
       <h1>{{ activity?.name || '青酿换万金' }}</h1>
-      <p>投入青梅，逐轮查看报价，在合适的时机出售。</p>
+      <p>投入{{ itemName }}，酿制{{ wineName }}，逐轮查看报价，在合适的时机出售。</p>
     </header>
 
     <section v-if="activity" class="qingmei-panel balance-panel">
       <div class="ingredient">
-        <img v-if="activity.ingredient.image" :src="activity.ingredient.image" alt="青梅">
+        <img v-if="activity.ingredient.image" :src="activity.ingredient.image" :alt="itemName">
         <div>
-          <span>可用青梅</span>
+          <span>可用{{ itemName }}</span>
           <strong>{{ activity.balanceKnown ? activity.balance : '--' }}</strong>
         </div>
       </div>
@@ -94,7 +97,7 @@ function itemCount(uid: string) {
         :disabled="busy || activity.dailySeed?.claimed"
         @click="emit('claimSeed')"
       >
-        {{ activity.dailySeed?.claimed ? '今日已领取' : '领取今日青梅种子' }}
+        {{ seedButtonLabel }}
       </button>
     </section>
 
@@ -117,7 +120,7 @@ function itemCount(uid: string) {
           <div v-for="item in ingredients" :key="item.key" class="ingredient-choice" :class="{ selected: selectedUids.has(item.uid) }">
             <button type="button" class="ingredient-toggle" :disabled="busy" :aria-pressed="selectedUids.has(item.uid)" @click="toggleIngredient(item.uid)">
               <img v-if="item.image" :src="item.image" alt="">
-              <span><strong>{{ item.name || '青梅果实' }}</strong><small>UID {{ item.uid }} · 背包拥有 x{{ item.count }}<template v-if="mutantTypeLabel(item)"> · 变异 {{ mutantTypeLabel(item) }}</template></small></span>
+              <span><strong>{{ item.name || itemName }}</strong><small>UID {{ item.uid }} · 背包拥有 x{{ item.count }}<template v-if="mutantTypeLabel(item)"> · 变异 {{ mutantTypeLabel(item) }}</template></small></span>
               <span class="selection-mark"><span v-if="selectedUids.has(item.uid)" class="i-carbon-checkmark" /></span>
             </button>
             <div class="count-control">
@@ -168,7 +171,7 @@ function itemCount(uid: string) {
           </button>
         </div>
         <p v-if="quotes.length === 0" class="first-quote-hint">
-          青梅已投入，点击继续酿造生成首轮报价。
+          {{ itemName }}已投入，点击继续酿造生成首轮报价。
         </p>
       </template>
     </section>
@@ -181,7 +184,7 @@ function itemCount(uid: string) {
     </section>
 
     <div v-else-if="!activity" class="qingmei-empty">
-      当前账号暂未发现青酿活动
+      当前账号暂未发现酿造活动
     </div>
   </div>
 </template>

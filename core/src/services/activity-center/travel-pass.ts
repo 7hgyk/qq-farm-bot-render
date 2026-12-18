@@ -5,6 +5,9 @@ const { types } = require('../../utils/proto');
 const { sendMsgAsync } = require('../../utils/network');
 const { getItemById, getItemImageById } = require('../../config/gameConfig');
 const { getDiamondBalance } = require('../pay');
+const { getResourcePath } = require('../../config/runtime-paths');
+const tierConfig = JSON.parse(require('fs').readFileSync(getResourcePath('activity-data', 'travel-pass-2026122501.json'), 'utf8'));
+const tierNeedScore = new Map<string, number>((tierConfig || []).map((row: any) => [String(row.tier_id), Number(row.need_score) || 0]));
 
 const SERVICE = 'gamepb.activitypb.ActivityService';
 const GROUP_ID = '2026122500';
@@ -86,7 +89,10 @@ async function getTravelPassActivity() {
     const tiers = (Array.isArray(fund.tiers) ? fund.tiers : []).map((tier: any) => ({
         id: String(toNum(tier?.tier_id)),
         state: toNum(tier?.state),
+        // 字段 3 是进阶奖励，字段 5 是免费奖励（不同列分开展示）。
         rewards: items(tier?.reward),
+        freeRewards: items(tier?.free_reward),
+        field6: toNum(tier?.field_6),
         conditions: (Array.isArray(tier?.conditions) ? tier.conditions : []).map((condition: any) => ({
             type: bytesText(condition?.type),
             current: toNum(condition?.current_value),
@@ -98,6 +104,19 @@ async function getTravelPassActivity() {
         .flatMap((tier: any) => tier.conditions)
         .reduce((max: number, condition: any) => Math.max(max, condition.current), 0);
     const claimable = tiers.filter((tier: any) => tier.state === 2).length;
+    // 档位门槛取该档第一条条件的目标值（第 1 档 target 为 0）。
+    const thresholdOf = (tier: any) => tierNeedScore.get(String(tier.id)) ?? toNum(tier?.conditions?.[0]?.target);
+    let level = 0;
+    for (const tier of tiers) {
+        if (points >= thresholdOf(tier)) level = Math.max(level, Number(tier.id));
+        else break;
+    }
+    const base = tiers.find((tier: any) => Number(tier.id) === level);
+    const next = tiers.find((tier: any) => Number(tier.id) === level + 1);
+    const baseTarget = base ? thresholdOf(base) : 0;
+    const nextTarget = next ? thresholdOf(next) : Math.max(points, baseTarget);
+    const progressCurrent = Math.max(0, points - baseTarget);
+    const progressTarget = Math.max(1, nextTarget - baseTarget);
     return {
         groupId: GROUP_ID,
         activityId: PASS_ID,
@@ -110,6 +129,9 @@ async function getTravelPassActivity() {
         unlocked: !!fund.unlocked,
         unlockCost: items(fund.unlock_cost),
         points,
+        level,
+        maxLevel: tiers.reduce((max: number, tier: any) => Math.max(max, Number(tier.id)), 0),
+        progress: { current: progressCurrent, target: progressTarget },
         tiers,
         claimable,
         actions: {

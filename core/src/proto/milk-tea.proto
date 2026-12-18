@@ -459,8 +459,12 @@ message GrowthFundConditionView {
 message GrowthFundTierView {
     int32 tier_id = 1;
     repeated GrowthFundConditionView conditions = 2;
+    // 进阶奖励（付费档）；2026122501 实测字段 3。
     repeated corepb.Item reward = 3;
     int32 state = 4;
+    // 免费奖励；2026122501 实测字段 5（GrowthFundTierConfig.free_reward）。
+    repeated corepb.Item free_reward = 5;
+    int64 field_6 = 6;
 }
 
 message ActivityBodyGrowthFund {

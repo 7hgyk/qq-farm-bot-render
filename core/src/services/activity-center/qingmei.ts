@@ -26,8 +26,8 @@ function createQingMeiActivityService(deps: any) {
     // 同一套协议在不同日期活动里会换活动 ID、种子/果实物品与每日礼包 grant_id。
     // 2026121700 是 12 月的“琼酿换万金”（黑布林），协议字段沿用青梅系列。
     const QINGMEI_SETS = [
-        { groupId: '2026081200', dailyId: '2026081201', brewId: '2026081202', itemId: 41221, grantId: 3, fallbackName: '青酿换万金', shareSource: 11 },
-        { groupId: '2026121700', dailyId: '2026121701', brewId: '2026121702', itemId: 40017, grantId: 5, fallbackName: '琼酿换万金', shareSource: 32 },
+        { groupId: '2026081200', dailyId: '2026081201', brewId: '2026081202', itemId: 41221, grantId: 3, fallbackName: '青酿换万金', shareSource: 11, itemName: '青梅', wineName: '青梅酿' },
+        { groupId: '2026121700', dailyId: '2026121701', brewId: '2026121702', itemId: 40017, grantId: 5, fallbackName: '琼酿换万金', shareSource: 32, itemName: '黑布林', wineName: '紫琼酿' },
     ];
     async function currentQingMeiSet() {
         try {
@@ -105,6 +105,8 @@ function createQingMeiActivityService(deps: any) {
             activityId: int64String(activity?.activity_id) === '0' ? set.brewId : int64String(activity?.activity_id),
             dailyActivityId: set.dailyId,
             name: bytesToText(activity?.name) || set.fallbackName,
+            itemName: set.itemName,
+            wineName: set.wineName,
             startTime: int64String(activity?.begin_time),
             endTime: int64String(activity?.end_time),
             rules,
@@ -194,7 +196,7 @@ function createQingMeiActivityService(deps: any) {
             qingMeiSeedClaimedDateKey = getSystemDateKey();
             return {
                 rewards: (Array.isArray(reply?.rewards) ? reply.rewards : []).map(itemDto),
-                message: alreadyClaimed ? '今日青梅种子已经领取，无需重复领取' : '青梅种子领取成功',
+                message: alreadyClaimed ? `今日${set.itemName}种子已经领取，无需重复领取` : `${set.itemName}种子领取成功`,
                 snapshot: await getActivityCenterSnapshot(),
             };
         });
@@ -213,16 +215,16 @@ function createQingMeiActivityService(deps: any) {
                 const candidate = candidates.find((item: any) => BigInt(item.count) >= BigInt(legacyCount));
                 requested = [{ uid: candidate?.uid, count: legacyCount }];
             }
-            if (requested.length === 0) throw businessError('INVALID_QINGMEI_INGREDIENTS', '至少选择一组青梅');
+            if (requested.length === 0) throw businessError('INVALID_QINGMEI_INGREDIENTS', `至少选择一组${set.itemName}`);
             const seenUids = new Set<string>();
             const ingredients = requested.map((entry: any) => {
                 const uid = positiveDecimal(entry?.uid, 'INVALID_QINGMEI_UID', 'uid');
                 const count = positiveDecimal(entry?.count, 'INVALID_QINGMEI_COUNT', 'count');
-                if (seenUids.has(uid)) throw businessError('DUPLICATE_QINGMEI_UID', `青梅 UID ${uid} 重复`);
+                if (seenUids.has(uid)) throw businessError('DUPLICATE_QINGMEI_UID', `${set.itemName} UID ${uid} 重复`);
                 seenUids.add(uid);
                 const candidate = candidates.find((item: any) => item.uid === uid);
                 if (!candidate || BigInt(candidate.count) < BigInt(count)) {
-                    throw businessError('INSUFFICIENT_QINGMEI', `青梅 UID ${uid} 数量不足`);
+                    throw businessError('INSUFFICIENT_QINGMEI', `${set.itemName} UID ${uid} 数量不足`);
                 }
                 return { uid, count };
             });
@@ -234,7 +236,7 @@ function createQingMeiActivityService(deps: any) {
             });
             return {
                 activity: qingMeiDto(reply, null, set),
-                message: `已投入 ${totalCount} 个青梅开始酿造`,
+                message: `已投入 ${totalCount} 个${set.itemName}开始酿造`,
                 snapshot: await getActivityCenterSnapshot(),
             };
         });
@@ -281,7 +283,7 @@ function createQingMeiActivityService(deps: any) {
                 } : { mode: QINGMEI_SHARED_SETTLEMENT_MODE, totalGold: '0' },
                 message: settlement
                     ? `分享出售成功（1.5倍），获得 ${int64String(settlement.total_gold)} 金币`
-                    : '青梅酿已按分享奖励出售（1.5倍）',
+                    : `${set.wineName}已按分享奖励出售（1.5倍）`,
                 snapshot: await getActivityCenterSnapshot(),
             };
         });

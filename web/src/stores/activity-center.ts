@@ -417,6 +417,8 @@ export interface QingMeiActivityDto {
   dailyActivityId: string
   name: string
   title: string
+  itemName?: string
+  wineName?: string
   startTime: number | null
   endTime: number | null
   rules: ActivityRulesDto
@@ -1046,6 +1048,8 @@ function normalizeQingMei(value: unknown): QingMeiActivityDto | null {
     dailyActivityId: text(raw.dailyActivityId, raw.daily_activity_id),
     name: text(raw.name, '青酿换万金'),
     title: text(raw.title, raw.name, '青酿换万金'),
+    itemName: text(raw.itemName, raw.item_name),
+    wineName: text(raw.wineName, raw.wine_name),
     startTime: toMilliseconds(first(raw.startTime, raw.start_time)),
     endTime: toMilliseconds(first(raw.endTime, raw.end_time)),
     rules: normalizeRules(raw.rules),
