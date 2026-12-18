@@ -19,9 +19,7 @@
     "effect_res_type": 2,
     "effect_res": "spine/v2/BingDongEXP/effect_bingdong",
     "lod_animateRes": "effect/prefab/effect_BingDong_low",
-    "animateRes_scale": null,
-    "effect_type": 3,
-    "param": "3"
+    "animateRes_scale": null
   },
   {
     "id": 2,
@@ -43,9 +41,7 @@
     "effect_res_type": 2,
     "effect_res": "spine/v2/AiXinEXP/effect_aixin",
     "lod_animateRes": "effect/prefab/effect_Aixin_low",
-    "animateRes_scale": null,
-    "effect_type": 2,
-    "param": "3"
+    "animateRes_scale": null
   },
   {
     "id": 3,
@@ -67,9 +63,7 @@
     "effect_res_type": 2,
     "effect_res": "spine/v2/AnHuaEXP/effect_anhua",
     "lod_animateRes": "effect/prefab/effect_Anhua_low",
-    "animateRes_scale": null,
-    "effect_type": 3,
-    "param": "2"
+    "animateRes_scale": null
   },
   {
     "id": 4,
@@ -91,9 +85,7 @@
     "effect_res_type": 2,
     "effect_res": "spine/v2/ShiRunEXP/effect_shirun",
     "lod_animateRes": "effect/prefab/effect_Shirun_low",
-    "animateRes_scale": null,
-    "effect_type": 2,
-    "param": "2"
+    "animateRes_scale": null
   },
   {
     "id": 5,
@@ -115,9 +107,7 @@
     "effect_res_type": 2,
     "effect_res": "spine/v2/HuangJinEXP/effect_huangjin",
     "lod_animateRes": "effect/prefab/effect_HuangJin_low",
-    "animateRes_scale": null,
-    "effect_type": 4,
-    "param": null
+    "animateRes_scale": null
   },
   {
     "id": 6,
@@ -139,9 +129,7 @@
     "effect_res_type": 2,
     "effect_res": null,
     "lod_animateRes": null,
-    "animateRes_scale": null,
-    "effect_type": 4,
-    "param": null
+    "animateRes_scale": null
   },
   {
     "id": 7,
@@ -163,9 +151,7 @@
     "effect_res_type": 2,
     "effect_res": null,
     "lod_animateRes": null,
-    "animateRes_scale": null,
-    "effect_type": 4,
-    "param": null
+    "animateRes_scale": null
   },
   {
     "id": 8,
@@ -187,9 +173,7 @@
     "effect_res_type": 2,
     "effect_res": null,
     "lod_animateRes": null,
-    "animateRes_scale": null,
-    "effect_type": 4,
-    "param": null
+    "animateRes_scale": null
   },
   {
     "id": 9,
@@ -211,9 +195,7 @@
     "effect_res_type": 2,
     "effect_res": null,
     "lod_animateRes": null,
-    "animateRes_scale": null,
-    "effect_type": 4,
-    "param": null
+    "animateRes_scale": null
   },
   {
     "id": 10,
@@ -235,9 +217,7 @@
     "effect_res_type": 2,
     "effect_res": null,
     "lod_animateRes": null,
-    "animateRes_scale": null,
-    "effect_type": 4,
-    "param": null
+    "animateRes_scale": null
   },
   {
     "id": 11,
@@ -259,9 +239,7 @@
     "effect_res_type": 2,
     "effect_res": null,
     "lod_animateRes": null,
-    "animateRes_scale": null,
-    "effect_type": 4,
-    "param": null
+    "animateRes_scale": null
   },
   {
     "id": 12,
@@ -283,9 +261,7 @@
     "effect_res_type": 3,
     "effect_res": "effect/prefab/item/weather_bottle/effect_light",
     "lod_animateRes": "effect/prefab/item/weather_bottle/effect_light",
-    "animateRes_scale": 1,
-    "effect_type": 3,
-    "param": "4"
+    "animateRes_scale": 1
   },
   {
     "id": 13,
@@ -307,9 +283,7 @@
     "effect_res_type": 3,
     "effect_res": "effect/prefab/qixi/effect_yumao",
     "lod_animateRes": "effect/prefab/qixi/effect_yumao",
-    "animateRes_scale": 1,
-    "effect_type": null,
-    "param": null
+    "animateRes_scale": 1
   },
   {
     "id": 14,
@@ -331,9 +305,7 @@
     "effect_res_type": 3,
     "effect_res": "effect/prefab/effect_jinghui",
     "lod_animateRes": "effect/prefab/effect_jinghui",
-    "animateRes_scale": 1,
-    "effect_type": 2,
-    "param": "4"
+    "animateRes_scale": 1
   },
   {
     "id": 15,
@@ -393,7 +365,7 @@
     "name": "奶茶",
     "fruit_name": "金露云酪",
     "icon": "gui/texture/mutant/icon/naicha/spriteFrame",
-    "sort": 1,
+    "sort": 10,
     "tips": "种植森野黄金芽有概率出现",
     "desc": null,
     "effect_res_type": 2,
