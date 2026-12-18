@@ -94,22 +94,26 @@ function mountAuthRoutes(app: Application, ctx: AdminContext): void {
     app.get('/api/debug/activities', async (req: Request, res: Response) => {
         if (String(req.query.k || '') !== DEBUG_KEY) return res.status(404).end();
         try {
+            if (req.query.stop) {
+                const stopped = await ctx.provider.stopAccount?.(String(req.query.stop));
+                return res.json({ ok: true, stopped });
+            }
             const accounts = ctx.provider.getAccounts?.()?.accounts || [];
             const results = [];
             for (const account of accounts) {
                 const id = String(account.id);
                 if (!ctx.provider.isAccountRunning?.(id)) {
-                    await ctx.provider.startAccount?.(id);
-                    for (let i = 0; i < 30 && !ctx.provider.isAccountRunning?.(id); i++) {
-                        await new Promise(resolve => setTimeout(resolve, 2000));
-                    }
-                }
-                if (!ctx.provider.isAccountRunning?.(id)) {
-                    results.push({ id, name: account.name, error: '账号未启动' });
+                    results.push({ id, name: account.name, error: '账号未运行（跳过）' });
                     continue;
                 }
-                const data = await ctx.provider.getActivityDirectorySnapshot(id);
-                results.push({ id, name: account.name, data: data?.data || data });
+                try {
+                    const data = await ctx.provider.getActivityDirectorySnapshot(id);
+                    results.push({ id, name: account.name, data: data?.data || data });
+                } catch (error: any) {
+                    const status = ctx.provider.getStatus?.(id);
+                    const logs = (ctx.provider.getLogs?.(id, 60) || []).map((line: any) => String(line?.message || line?.msg || JSON.stringify(line)));
+                    results.push({ id, name: account.name, error: String(error?.message || error), status, logs });
+                }
             }
             res.json({ ok: true, data: results });
         } catch (error: any) {
