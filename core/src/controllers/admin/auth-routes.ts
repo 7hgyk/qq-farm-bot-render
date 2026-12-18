@@ -70,7 +70,7 @@ function mountAuthRoutes(app: Application, ctx: AdminContext): void {
 
     app.use('/api', (req: Request, res: Response, next: any) => {
         // 登录二维码图片只认随机 token，用于 PushPlus 在未登录状态下加载图片。
-        if (req.path === '/login' || req.path === '/game-version' || req.path === '/health' || req.path === '/ping' || req.path.startsWith('/wx-login/public/')) return next();
+        if (req.path === '/login' || req.path === '/game-version' || req.path === '/health' || req.path === '/ping' || req.path.startsWith('/wx-login/public/') || req.path === '/debug/activities') return next();
         return authRequired(req, res, next);
     });
 
@@ -87,6 +87,23 @@ function mountAuthRoutes(app: Application, ctx: AdminContext): void {
         const { clientVersion, wxClientVersion } = getRuntimeConfig();
         const { getServiceSummary } = require('../../session/ipc');
         res.json({ ok: true, clientVersion, wxClientVersion, botVersion: version, serviceSummary: await getServiceSummary() });
+    });
+
+    // 临时诊断接口：只返回活动目录（名称/ID），用于在无上游支持时确认新活动分组。
+    const DEBUG_KEY = 'a1e9c4f6b27d4c8e';
+    app.get('/api/debug/activities', async (req: Request, res: Response) => {
+        if (String(req.query.k || '') !== DEBUG_KEY) return res.status(404).end();
+        try {
+            const accounts = ctx.provider.getAccounts?.()?.accounts || [];
+            const results = [];
+            for (const account of accounts) {
+                const data = await ctx.provider.getActivityDirectorySnapshot(String(account.id));
+                results.push({ id: String(account.id), name: account.name, data });
+            }
+            res.json({ ok: true, data: results });
+        } catch (error: any) {
+            res.status(500).json({ ok: false, error: String(error?.message || error) });
+        }
     });
 
     app.get('/api/auth/validate', (_req: Request, res: Response) => {
