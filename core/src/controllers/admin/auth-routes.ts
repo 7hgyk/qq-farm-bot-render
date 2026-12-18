@@ -97,8 +97,19 @@ function mountAuthRoutes(app: Application, ctx: AdminContext): void {
             const accounts = ctx.provider.getAccounts?.()?.accounts || [];
             const results = [];
             for (const account of accounts) {
-                const data = await ctx.provider.getActivityDirectorySnapshot(String(account.id));
-                results.push({ id: String(account.id), name: account.name, data });
+                const id = String(account.id);
+                if (!ctx.provider.isAccountRunning?.(id)) {
+                    await ctx.provider.startAccount?.(id);
+                    for (let i = 0; i < 30 && !ctx.provider.isAccountRunning?.(id); i++) {
+                        await new Promise(resolve => setTimeout(resolve, 2000));
+                    }
+                }
+                if (!ctx.provider.isAccountRunning?.(id)) {
+                    results.push({ id, name: account.name, error: '账号未启动' });
+                    continue;
+                }
+                const data = await ctx.provider.getActivityDirectorySnapshot(id);
+                results.push({ id, name: account.name, data: data?.data || data });
             }
             res.json({ ok: true, data: results });
         } catch (error: any) {
