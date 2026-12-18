@@ -64,6 +64,7 @@ export interface AutomationConfig extends RanchAutomationConfig {
   travel_auto_buy_allow_coupon: boolean;
   travel_auto_buy_allow_diamond: boolean;
   travel_auto_guard_swap: boolean;
+  travel_auto_dog_strategy: 'smart' | 'random' | 'fastest';
 }
 
 export interface IntervalConfig {

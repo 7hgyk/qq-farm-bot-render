@@ -108,6 +108,7 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
         travel_auto_buy_allow_coupon: false,
         travel_auto_buy_allow_diamond: false,
         travel_auto_guard_swap: true,
+        travel_auto_dog_strategy: 'smart',
     },
     plantingStrategy: 'bag_priority',
     preferredSeedId: 0,

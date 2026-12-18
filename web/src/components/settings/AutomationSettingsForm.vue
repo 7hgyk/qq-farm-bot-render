@@ -75,6 +75,11 @@ const ranchFriendSwitches = [
   ['ranch_stroke', '自动抚摸动物'],
   ['ranch_friend_mosquito', '自动放蚊子'],
 ] as const
+const travelDogStrategies = [
+  { label: '智能：最快一档里随机（推荐）', value: 'smart' },
+  { label: '全随机：任意可出行宠物', value: 'random' },
+  { label: '固定最快：速度最高优先', value: 'fastest' },
+]
 const ranchStrategies = [
   { label: '按已解锁等级', value: 'level' },
   { label: '指定动物', value: 'preferred' },
@@ -202,8 +207,11 @@ const ranchFeedStages = [
               <BaseSwitch v-model="settings.automation.travel_auto_claim_card" label="自动收取明信片" />
               <BaseSwitch v-model="settings.automation.travel_auto_claim_book_progress" label="自动领取图鉴进度" />
             </div>
+            <div class="mt-3">
+              <BaseSelect v-model="settings.automation.travel_auto_dog_strategy" label="选狗策略" :options="travelDogStrategies" />
+            </div>
             <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              开启后每 10 分钟自动检查一次；也可以到 活动 → 川蜀纪行 → 前往旅行 手动出发。
+              开启后每 10 分钟自动检查一次；看家犬不会被派出。也可以到 活动 → 川蜀纪行 → 前往旅行 手动出发。
             </p>
           </div>
         </section>
@@ -388,8 +396,11 @@ const ranchFeedStages = [
               <BaseSwitch v-model="settings.automation.travel_auto_claim_card" label="自动收取明信片" />
               <BaseSwitch v-model="settings.automation.travel_auto_claim_book_progress" label="自动领取图鉴进度" />
             </div>
+            <div class="mt-3">
+              <BaseSelect v-model="settings.automation.travel_auto_dog_strategy" label="选狗策略" :options="travelDogStrategies" />
+            </div>
             <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
-              开启后每 10 分钟自动检查一次；也可以到 活动 → 川蜀纪行 → 前往旅行 手动出发。
+              开启后每 10 分钟自动检查一次；看家犬不会被派出。也可以到 活动 → 川蜀纪行 → 前往旅行 手动出发。
             </p>
           </div>
         </section>

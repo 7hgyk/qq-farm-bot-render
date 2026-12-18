@@ -152,16 +152,27 @@ export function canGuard(dog: any, tripDogId: string): boolean {
 }
 
 /**
- * 随机选一只可以出游的狗：已解锁、空闲、不在休息/疲劳中，且**必须不在看家**。
+ * 选一只可以出游的狗：已解锁、空闲、不在休息/疲劳中，且**必须不在看家**。
  *
- * 按用户要求，不再按旅行加点排序，也不再召回看家犬去旅行；看家位保持不动。
- * 其余狗（休息/旅行/疲劳/未解锁）同样跳过。没有可选的狗时返回 null。
+ * 不再召回看家犬去旅行，看家位保持不动；其余休息/旅行/疲劳/未解锁的狗同样跳过。
+ * strategy: smart（默认）在速度最高的一档里随机；random 所有等候犬随机；fastest 固定最快。
  */
-export function pickTripDog(dogs: any[], _allowGuardSwap = false): { dog: any; needWithdraw: boolean } | null {
+function tripSpeedBonus(dog: any): number {
+    const bonus = number(dog?.speedBonus);
+    return bonus > 0 ? bonus : number(dog?.speed) / 100;
+}
+
+export function pickTripDog(dogs: any[], _allowGuardSwap = false, strategy = 'smart'): { dog: any; needWithdraw: boolean } | null {
     const candidates = (Array.isArray(dogs) ? dogs : []).filter((dog: any) => canTravel(dog));
     if (!candidates.length) return null;
-    const dog = candidates[Math.floor(Math.random() * candidates.length)];
-    return { dog, needWithdraw: false };
+    if (strategy === 'random')
+        return { dog: candidates[Math.floor(Math.random() * candidates.length)], needWithdraw: false };
+    const bestSpeed = Math.max(...candidates.map(tripSpeedBonus));
+    const top = candidates.filter((dog: any) => tripSpeedBonus(dog) === bestSpeed);
+    if (strategy === 'fastest')
+        return { dog: top[0], needWithdraw: false };
+    // smart（推荐）：只在速度最高的那一档里随机，兼顾「随机宠物」和「不走慢狗」
+    return { dog: top[Math.floor(Math.random() * top.length)], needWithdraw: false };
 }
 
 /** 当前守护位上的狗 id：优先读服务层下发的 guardDogId，再用狗卡片上的 guarding 兜底。 */
@@ -625,7 +636,7 @@ async function startTrip(automation: any, deps: any, initialState: any, ctx: any
         return `${name} 状态 ${number(row?.state)}`;
     };
 
-    let pick = pickTripDog(effectiveDogs(state), allowGuardSwap);
+    let pick = pickTripDog(effectiveDogs(state), allowGuardSwap, automation.travel_auto_dog_strategy);
     if (pick?.needWithdraw) {
         const target = pick.dog;
         const result = await run('收回守护中的宠物犬', 'withdraw-guard', () => deps.withdrawTravelDog());
@@ -644,7 +655,7 @@ async function startTrip(automation: any, deps: any, initialState: any, ctx: any
         withdrawnDogId = withdrawnId;
         if (guardDogIdOf(state) === withdrawnId) clearedGuardId = withdrawnId;
         // 收回只解除守护占用，不动休息倒计时：必须用收回后的新快照整轮重扫。
-        pick = pickTripDog(effectiveDogs(state), false);
+        pick = pickTripDog(effectiveDogs(state), false, automation.travel_auto_dog_strategy);
     }
     if (!pick) {
         // 收回过守护狗却没能出发：不能因为这次换岗就把农场的看守位弄空。
