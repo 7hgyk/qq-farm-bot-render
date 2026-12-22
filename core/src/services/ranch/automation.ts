@@ -376,6 +376,48 @@ async function run(options: { farmDeadline?: () => number; canContinue?: () => b
                 }
             });
 
+            // 动物培育所：默认关闭，开启后按品质优先使用本周剩余培育次数。
+            await phase('lab', async () => {
+                if (!enabled('ranch_lab_auto')) return;
+                const lab = require('./lab');
+                const info = await lab.getLabInfo(raw);
+                if (!info.active || info.remaining <= 0) return;
+                const plan = lab.buildLabAutoPlan(info.animals);
+                const used = Number(info.freeUsed || 0) + Number(info.paidUsed || 0);
+                const total = Number(info.freeTotal || 0) + Number(info.paidTotal || 0);
+                for (let index = used; index < plan.length && index < total; index++) {
+                    const target = plan[index];
+                    if (!target) break;
+                    checkpoint();
+                    const progressed = await act('ranch_lab_auto', 'research', { animalId: target.id }, undefined,
+                        `lab:${info.resetTimeMs}:${index}`, Number(target.shineItemId));
+                    if (!progressed) break;
+                }
+            });
+
+            // 闪耀装扮：空位足够时按光环总加成最优方案自动放置。
+            await phase('decor-place', async () => {
+                if (!enabled('ranch_decor_place')) return;
+                const decor = require('./decor');
+                const panel = await decor.getRanchDecorPanel(raw);
+                const plan = decor.buildAutoPlacePlan(panel);
+                for (const candidate of plan) {
+                    checkpoint();
+                    if (!await act('ranch_decor_place', 'placeDecor', { uid: candidate.uid })) break;
+                }
+            });
+
+            // 已放置闪耀动物掉落的礼包直接领取，不消耗资源。
+            await phase('decor-gift', async () => {
+                if (!enabled('ranch_decor_gift')) return;
+                const decor = require('./decor');
+                const panel = await decor.getRanchDecorPanel(raw);
+                for (const entry of panel.placed.filter((row: any) => row.pendingGifts > 0)) {
+                    checkpoint();
+                    await act('ranch_decor_gift', 'claimDecorReward', { slot: entry.slot });
+                }
+            });
+
             // 成熟动物腾栏后，在补栏前核对一次。让路时保留尚未核对的图鉴。
             for (const kind of ['normal', 'giant'] as const) {
                 if (!enabled('ranch_illustrated') || !pendingBookKinds.delete(kind)) continue;

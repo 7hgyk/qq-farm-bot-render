@@ -44,21 +44,35 @@ interface RuntimeConfig extends SystemConfig {
 // ============ 设备预设 ============
 
 // clientVersion 由 CONFIG.clientVersion 动态获取，不写死在预设中
-// Verified in the official QQ Handshake, PlayerLogin, and Heartbeat from the 2026-12-12 capture.
-const DEFAULT_CLIENT_VERSION = '1.18.2.24_20261218';
-const DEFAULT_CLIENT_VERSION_UPDATED_AT = 1797576554894;
-// Verified in the official WeChat package and 2026-12-12 capture.
-const DEFAULT_WX_CLIENT_VERSION = '1.18.2.24_20261218';
-const DEFAULT_WX_CLIENT_VERSION_UPDATED_AT = 1797576554894;
+// 2026-12-22：QQ 与微信客户端均更新到 1.18.2.25_20261218，微信第 97 版包已确认。
+const DEFAULT_CLIENT_VERSION = '1.18.2.25_20261218';
+const DEFAULT_CLIENT_VERSION_UPDATED_AT = 1797602764387;
+const DEFAULT_WX_CLIENT_VERSION = '1.18.2.25_20261218';
+const DEFAULT_WX_CLIENT_VERSION_UPDATED_AT = 1797604560000;
 const DEFAULT_TIME_ZONE = 'Asia/Shanghai';
 
+/** 曾作为内置默认版本发布过的版本号，升级默认值时不能被旧配置时间戳挡住。 */
+const LEGACY_DEFAULT_CLIENT_VERSIONS: Record<'qq' | 'wx', readonly string[]> = {
+    qq: [
+        '1.18.2.24_20261218',
+        '1.18.1.20_20261210',
+        '1.18.1.19_20261210',
+    ],
+    wx: [
+        '1.18.2.24_20261218',
+        '1.18.1.20_20261210',
+        '1.18.1.19_20261210',
+    ],
+};
+
 function resolveClientVersion(savedVersion: unknown, savedUpdatedAt: unknown, platform = 'qq'): { clientVersion: string; clientVersionUpdatedAt: number } {
-    const isWechat = ['wx', 'wechat'].includes(platform);
+    const isWechat = ['wx', 'wechat'].includes(String(platform || '').trim().toLowerCase());
     const defaultVersion = isWechat ? DEFAULT_WX_CLIENT_VERSION : DEFAULT_CLIENT_VERSION;
     const defaultUpdatedAt = isWechat ? DEFAULT_WX_CLIENT_VERSION_UPDATED_AT : DEFAULT_CLIENT_VERSION_UPDATED_AT;
     const version = String(savedVersion || '').trim();
     const updatedAt = Number(savedUpdatedAt);
-    if (version && Number.isFinite(updatedAt) && updatedAt > defaultUpdatedAt) {
+    const legacyDefaults = LEGACY_DEFAULT_CLIENT_VERSIONS[isWechat ? 'wx' : 'qq'];
+    if (version && Number.isFinite(updatedAt) && updatedAt > defaultUpdatedAt && !legacyDefaults.includes(version)) {
         return { clientVersion: version, clientVersionUpdatedAt: updatedAt };
     }
     return {
@@ -76,9 +90,12 @@ function resolveClientVersionUpdatedAt(
     platform = 'qq',
 ): number {
     const requested = Number(requestedUpdatedAt);
-    if (Number.isFinite(requested) && requested > 0) return requested;
-    if (String(clientVersion || '').trim() !== String(currentVersion || '').trim()) return now;
     const current = Number(currentUpdatedAt);
+    const versionChanged = String(clientVersion || '').trim() !== String(currentVersion || '').trim();
+    if (Number.isFinite(requested) && requested > 0 && (!versionChanged || requested !== current)) {
+        return requested;
+    }
+    if (versionChanged) return now;
     return Number.isFinite(current) && current > 0 ? current
         : (['wx', 'wechat'].includes(platform) ? DEFAULT_WX_CLIENT_VERSION_UPDATED_AT : DEFAULT_CLIENT_VERSION_UPDATED_AT);
 }

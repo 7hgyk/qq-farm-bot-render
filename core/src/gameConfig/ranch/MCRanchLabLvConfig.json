@@ -1,0 +1,20 @@
+[
+  {
+    "facility_id": 8001001,
+    "level": 1,
+    "research_slot_num": 1,
+    "research_reduce_bp": 0
+  },
+  {
+    "facility_id": 8001002,
+    "level": 2,
+    "research_slot_num": 1,
+    "research_reduce_bp": 1000
+  },
+  {
+    "facility_id": 8001003,
+    "level": 3,
+    "research_slot_num": 2,
+    "research_reduce_bp": 2000
+  }
+]

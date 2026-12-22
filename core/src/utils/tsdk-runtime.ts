@@ -10,11 +10,15 @@ const { CONFIG } = require('../config/config');
 const { ensureDataDir, getResourcePath } = require('../config/runtime-paths');
 const { log, logWarn } = require('./utils');
 
-const TSDK_VERSION = 'v3.9.0.1796042371';
-const TSDK_SHA256 = '01a47de91567f97c7e6b9e3477c73efa86915df40121ba9e5f39e813ce39c984';
+// 两端各自下发独立构建（QQ 与微信客户端 1.18.2.25_20261218）：
+//   QQ   v3.9.0.1797585980 / 161134 B / f8c532f8…
+//   微信  v3.9.0.1797585237 / 161019 B / 8d7225d9…（微信第 97 版包内的 tsdk.wasm）
+// 版本号和 wasm 二进制必须成对替换。
+const TSDK_VERSION = 'v3.9.0.1797585980';
+const TSDK_SHA256 = 'f8c532f8a58ef6bd4db16de31d1713a5bdbc1df77bfe8f74465b392e6a61e0b3';
 const TSDK_BUILDS = Object.freeze({
     qq: { file: 'tsdk.wasm', version: TSDK_VERSION, sha256: TSDK_SHA256 },
-    wx: { file: 'tsdk-wx.wasm', version: 'v3.9.0.1796041765', sha256: 'a7bedecd9690d9e4b83a990976d462dd3be3e7312729ba7987942106c69527eb' },
+    wx: { file: 'tsdk-wx.wasm', version: 'v3.9.0.1797585237', sha256: '8d7225d9b66fdd46287ff033f21e07ce3f7c7b41b72c71d0c23321548e204d92' },
 });
 const MINI_PROGRAM_APP_IDS = Object.freeze({
     qq: '1112386029',

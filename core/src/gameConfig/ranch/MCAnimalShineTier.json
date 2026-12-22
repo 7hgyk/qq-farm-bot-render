@@ -1,0 +1,227 @@
+[
+  {
+    "tier": 1,
+    "series_id": 1,
+    "tier_name": "微光",
+    "point_min": 1,
+    "point_max": 2000,
+    "quality": 1,
+    "aura_factor": 50
+  },
+  {
+    "tier": 2,
+    "series_id": 1,
+    "tier_name": "流光",
+    "point_min": 2001,
+    "point_max": 4500,
+    "quality": 1,
+    "aura_factor": 100
+  },
+  {
+    "tier": 3,
+    "series_id": 1,
+    "tier_name": "耀光",
+    "point_min": 4501,
+    "point_max": 7000,
+    "quality": 1,
+    "aura_factor": 200
+  },
+  {
+    "tier": 4,
+    "series_id": 1,
+    "tier_name": "璀璨",
+    "point_min": 7001,
+    "point_max": 9000,
+    "quality": 1,
+    "aura_factor": 300
+  },
+  {
+    "tier": 5,
+    "series_id": 1,
+    "tier_name": "极曜",
+    "point_min": 9001,
+    "point_max": 10000,
+    "quality": 1,
+    "aura_factor": 400
+  },
+  {
+    "tier": 1,
+    "series_id": 2,
+    "tier_name": "微光",
+    "point_min": 1,
+    "point_max": 2000,
+    "quality": 1,
+    "aura_factor": 50
+  },
+  {
+    "tier": 2,
+    "series_id": 2,
+    "tier_name": "流光",
+    "point_min": 2001,
+    "point_max": 4500,
+    "quality": 1,
+    "aura_factor": 100
+  },
+  {
+    "tier": 3,
+    "series_id": 2,
+    "tier_name": "耀光",
+    "point_min": 4501,
+    "point_max": 7000,
+    "quality": 1,
+    "aura_factor": 200
+  },
+  {
+    "tier": 4,
+    "series_id": 2,
+    "tier_name": "璀璨",
+    "point_min": 7001,
+    "point_max": 9000,
+    "quality": 1,
+    "aura_factor": 300
+  },
+  {
+    "tier": 5,
+    "series_id": 2,
+    "tier_name": "极曜",
+    "point_min": 9001,
+    "point_max": 10000,
+    "quality": 1,
+    "aura_factor": 400
+  },
+  {
+    "tier": 1,
+    "series_id": 3,
+    "tier_name": "微光",
+    "point_min": 1,
+    "point_max": 2000,
+    "quality": 1,
+    "aura_factor": 40
+  },
+  {
+    "tier": 2,
+    "series_id": 3,
+    "tier_name": "流光",
+    "point_min": 2001,
+    "point_max": 4500,
+    "quality": 1,
+    "aura_factor": 80
+  },
+  {
+    "tier": 3,
+    "series_id": 3,
+    "tier_name": "耀光",
+    "point_min": 4501,
+    "point_max": 7000,
+    "quality": 1,
+    "aura_factor": 160
+  },
+  {
+    "tier": 4,
+    "series_id": 3,
+    "tier_name": "璀璨",
+    "point_min": 7001,
+    "point_max": 9000,
+    "quality": 1,
+    "aura_factor": 240
+  },
+  {
+    "tier": 5,
+    "series_id": 3,
+    "tier_name": "极曜",
+    "point_min": 9001,
+    "point_max": 10000,
+    "quality": 1,
+    "aura_factor": 320
+  },
+  {
+    "tier": 1,
+    "series_id": 4,
+    "tier_name": "微光",
+    "point_min": 1,
+    "point_max": 2000,
+    "quality": 1,
+    "aura_factor": 90
+  },
+  {
+    "tier": 2,
+    "series_id": 4,
+    "tier_name": "流光",
+    "point_min": 2001,
+    "point_max": 4500,
+    "quality": 1,
+    "aura_factor": 180
+  },
+  {
+    "tier": 3,
+    "series_id": 4,
+    "tier_name": "耀光",
+    "point_min": 4501,
+    "point_max": 7000,
+    "quality": 1,
+    "aura_factor": 360
+  },
+  {
+    "tier": 4,
+    "series_id": 4,
+    "tier_name": "璀璨",
+    "point_min": 7001,
+    "point_max": 9000,
+    "quality": 1,
+    "aura_factor": 540
+  },
+  {
+    "tier": 5,
+    "series_id": 4,
+    "tier_name": "极曜",
+    "point_min": 9001,
+    "point_max": 10000,
+    "quality": 1,
+    "aura_factor": 720
+  },
+  {
+    "tier": 1,
+    "series_id": 5,
+    "tier_name": "微光",
+    "point_min": 1,
+    "point_max": 2000,
+    "quality": 1,
+    "aura_factor": 100
+  },
+  {
+    "tier": 2,
+    "series_id": 5,
+    "tier_name": "流光",
+    "point_min": 2001,
+    "point_max": 4500,
+    "quality": 1,
+    "aura_factor": 200
+  },
+  {
+    "tier": 3,
+    "series_id": 5,
+    "tier_name": "耀光",
+    "point_min": 4501,
+    "point_max": 7000,
+    "quality": 1,
+    "aura_factor": 400
+  },
+  {
+    "tier": 4,
+    "series_id": 5,
+    "tier_name": "璀璨",
+    "point_min": 7001,
+    "point_max": 9000,
+    "quality": 1,
+    "aura_factor": 600
+  },
+  {
+    "tier": 5,
+    "series_id": 5,
+    "tier_name": "极曜",
+    "point_min": 9001,
+    "point_max": 10000,
+    "quality": 1,
+    "aura_factor": 800
+  }
+]

@@ -1,0 +1,9 @@
+[
+  {
+    "id": 1,
+    "period_free_count": 3,
+    "period_buy_limit": 3,
+    "use_diamond": true,
+    "refresh_weekdays": "1;5"
+  }
+]

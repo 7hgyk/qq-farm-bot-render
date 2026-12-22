@@ -1,0 +1,34 @@
+[
+  {
+    "animal_id": 60002,
+    "enable_flag": true,
+    "conds": "家园等级:3",
+    "extra_cost": "1008:1000;1007:1080",
+    "pay_extra_cost": "1007:1080",
+    "shine_cub_item_id": 67002
+  },
+  {
+    "animal_id": 60003,
+    "enable_flag": true,
+    "conds": "家园等级:9",
+    "extra_cost": "1008:1000;1007:2712",
+    "pay_extra_cost": "1007:2712",
+    "shine_cub_item_id": 67003
+  },
+  {
+    "animal_id": 60004,
+    "enable_flag": true,
+    "conds": "家园等级:11",
+    "extra_cost": "1008:1000;1007:4068",
+    "pay_extra_cost": "1007:4068",
+    "shine_cub_item_id": 67004
+  },
+  {
+    "animal_id": 60005,
+    "enable_flag": true,
+    "conds": "家园等级:14",
+    "extra_cost": "1008:1000;1007:5640",
+    "pay_extra_cost": "1007:5640",
+    "shine_cub_item_id": 67005
+  }
+]

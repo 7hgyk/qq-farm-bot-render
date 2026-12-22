@@ -1,0 +1,92 @@
+[
+  {
+    "series_id": 1,
+    "count_threshold": 1,
+    "attr_id": 2001,
+    "value_bp": 100
+  },
+  {
+    "series_id": 1,
+    "count_threshold": 2,
+    "attr_id": 2001,
+    "value_bp": 200
+  },
+  {
+    "series_id": 1,
+    "count_threshold": 3,
+    "attr_id": 2001,
+    "value_bp": 300
+  },
+  {
+    "series_id": 2,
+    "count_threshold": 1,
+    "attr_id": 2002,
+    "value_bp": 100
+  },
+  {
+    "series_id": 2,
+    "count_threshold": 2,
+    "attr_id": 2002,
+    "value_bp": 200
+  },
+  {
+    "series_id": 2,
+    "count_threshold": 3,
+    "attr_id": 2002,
+    "value_bp": 300
+  },
+  {
+    "series_id": 3,
+    "count_threshold": 1,
+    "attr_id": 2003,
+    "value_bp": 80
+  },
+  {
+    "series_id": 3,
+    "count_threshold": 2,
+    "attr_id": 2003,
+    "value_bp": 160
+  },
+  {
+    "series_id": 3,
+    "count_threshold": 3,
+    "attr_id": 2003,
+    "value_bp": 240
+  },
+  {
+    "series_id": 4,
+    "count_threshold": 1,
+    "attr_id": 2004,
+    "value_bp": 180
+  },
+  {
+    "series_id": 4,
+    "count_threshold": 2,
+    "attr_id": 2004,
+    "value_bp": 360
+  },
+  {
+    "series_id": 4,
+    "count_threshold": 3,
+    "attr_id": 2004,
+    "value_bp": 540
+  },
+  {
+    "series_id": 5,
+    "count_threshold": 1,
+    "attr_id": 2005,
+    "value_bp": 200
+  },
+  {
+    "series_id": 5,
+    "count_threshold": 2,
+    "attr_id": 2005,
+    "value_bp": 400
+  },
+  {
+    "series_id": 5,
+    "count_threshold": 3,
+    "attr_id": 2005,
+    "value_bp": 600
+  }
+]

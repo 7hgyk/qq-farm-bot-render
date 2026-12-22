@@ -31,6 +31,10 @@ export const RANCH_AUTOMATION_DEFAULTS = {
     ranch_friend_mosquito: true,
     ranch_task: true,
     ranch_illustrated: true,
+    // 培育与装扮涉及消耗或改变展示，默认不自动执行；闪耀礼包掉落自动领取。
+    ranch_lab_auto: false,
+    ranch_decor_place: false,
+    ranch_decor_gift: true,
     ranch_share: true,
     ranch_daily_benefit: true,
     ranch_check_minutes: 1,

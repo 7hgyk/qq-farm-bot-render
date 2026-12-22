@@ -18,9 +18,11 @@ const hourglass = computed(() => Number(state.value?.hourglassSeconds) || 0)
 const grassTarget = ref<any>(null)
 
 function kind(f: any) {
-  return f.feed ? { icon: 'i-carbon-wheat', label: '饲料' } : f.ranch ? { icon: 'i-carbon-home', label: '饲养' } : { icon: 'i-carbon-building', label: '设施' }
+  return f.moduleType === 10 ? { icon: 'i-carbon-chemistry', label: '培育' } : f.feed ? { icon: 'i-carbon-wheat', label: '饲料' } : f.ranch ? { icon: 'i-carbon-home', label: '饲养' } : { icon: 'i-carbon-building', label: '设施' }
 }
 function meter(f: any) {
+  if (f.moduleType === 10)
+    return { label: '培育', value: '闪耀幼崽', percent: 0 }
   if (f.ranch)
     return { label: '动物', value: `${f.ranch.count} / ${f.ranch.capacity}`, percent: f.ranch.capacity ? f.ranch.count / f.ranch.capacity * 100 : 0 }
   if (f.feed)
@@ -86,8 +88,8 @@ function submitGrass(count: number) {
             </p>
           </div>
 
-          <div v-if="!f.active && f.moduleType === 7" class="facility__upgrade">
-            {{ f.canActivate ? '可解锁' : Number(state?.level) < 21 ? '牧场 21 级解锁' : '等待牧场开放' }}
+          <div v-if="!f.active && [7, 10].includes(Number(f.moduleType))" class="facility__upgrade">
+            {{ f.canActivate ? '可解锁' : Number(state?.level) < (f.moduleType === 10 ? 26 : 21) ? `牧场 ${f.moduleType === 10 ? 26 : 21} 级解锁` : '等待牧场开放' }}
           </div>
           <div v-else-if="f.active && f.upgradeState" class="facility__upgrade">
             <span class="i-carbon-time" aria-hidden="true" />
@@ -103,11 +105,11 @@ function submitGrass(count: number) {
             </div>
           </div>
           <p v-else-if="f.active" class="facility__note">
-            已满级
+            {{ f.moduleType === 10 ? '已开放，可前往培育所页培育闪耀幼崽' : '已满级' }}
           </p>
 
           <footer v-if="f.canActivate" class="facility__foot">
-            <NButton size="small" type="primary" :disabled="disabled" @click="request('activateShed', { facilityId: f.id })">
+            <NButton size="small" type="primary" :disabled="disabled" @click="request(f.moduleType === 10 ? 'activateFacility' : 'activateShed', { facilityId: f.id })">
               解锁
             </NButton>
           </footer>

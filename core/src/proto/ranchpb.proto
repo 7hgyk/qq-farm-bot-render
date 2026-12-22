@@ -218,6 +218,21 @@ message GetIllustratedListV2Request {
     int32 type = 2;
 }
 
+message IllustratedShineColorV2 {
+    int32 color = 1;
+    int32 count = 2;
+    int32 score = 3;
+    int32 tier = 4;
+}
+
+message IllustratedShineV2 {
+    int32 flag = 1;
+    repeated IllustratedShineColorV2 colors = 2;
+    int32 collected_colors = 3;
+    int32 progress_value = 4;
+    int32 is_new = 5;
+}
+
 message GetIllustratedListV2Reply {
     repeated IllustratedInfoV2 list = 1;
     int32 total_progress = 2;
@@ -227,6 +242,8 @@ message GetIllustratedListV2Reply {
     int32 next_level_progress = 7;
     bool has_claimable_reward = 8;
     bool has_claimed_reward = 9;
+    repeated corepb.BuffEffect buff_effects = 10;
+    corepb.BuffEffect next_buff_effect = 11;
     int64 ranch_weight_score = 12;
 }
 
@@ -239,6 +256,7 @@ message IllustratedInfoV2 {
     repeated Item reward = 6;
     bool is_new = 7;
     RanchGiantRecordView giant = 9;
+    IllustratedShineV2 shine = 10;
 }
 
 message RanchGiantRecordView {
