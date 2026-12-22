@@ -85,6 +85,8 @@ function normalizeWxCredential(raw: any): WxCredential | undefined {
     const expiresAt = Number(raw.expiresAt);
     const loginBuffer = String(raw.loginBuffer || '').trim();
     const loginBufferAt = Number(raw.loginBufferAt);
+    const deviceGuid = /^[0-9a-f]{32}$/.test(String(raw.deviceGuid || '').trim()) ? String(raw.deviceGuid).trim() : undefined;
+    const deviceQimei36 = /^[0-9a-f]{36}$/.test(String(raw.deviceQimei36 || '').trim()) ? String(raw.deviceQimei36).trim() : undefined;
     return {
         openid,
         accessToken,
@@ -93,6 +95,8 @@ function normalizeWxCredential(raw: any): WxCredential | undefined {
         loginType: String(raw.loginType || 'WX'),
         ...(loginBuffer ? { loginBuffer } : {}),
         ...(Number.isFinite(loginBufferAt) && loginBufferAt > 0 ? { loginBufferAt } : {}),
+        ...(deviceGuid ? { deviceGuid } : {}),
+        ...(deviceQimei36 ? { deviceQimei36 } : {}),
         ...(pcmgr ? { channel: 'pcmgr' as const, pcmgr } : {}),
     };
 }

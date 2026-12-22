@@ -1,6 +1,8 @@
 import crypto from 'node:crypto';
 import { getNativeWxLoginCode } from './native-protocol';
 import { requestWithFallback } from './net';
+import { APPSTORE_REFERER, APPSTORE_USER_AGENT, createAppstoreDevice } from './appstore-device';
+import type { AppstoreDevice } from './appstore-device';
 
 const QR_CONNECT_URL = 'https://open.weixin.qq.com/connect/qrconnect';
 const QR_IMAGE_BASE = 'https://open.weixin.qq.com/connect/qrcode/';
@@ -13,8 +15,7 @@ const OAUTH_APP_ID = 'wxd44977328b36e647';
 const USER_AGENT = 'Mozilla/5.0';
 // 应用宝新版 pcyyb_oauth 网关（2026-12-11 起）校验官方客户端特征：
 // UA 带 YYBAppClient、Referer 指向扫码页、Cookie 带 guid 与 qimei36，缺一项就 -107 RC_NO_AUTH_ERR。
-const APPSTORE_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/144.0.7559.248 Safari/537.36 YYBAppClient/5.10.7600.6722';
-const APPSTORE_REFERER = 'https://open.weixin.qq.com/';
+// 2026-12-19 起还要求 qimei36 为已登记的 PC 型设备标识（见 appstore-device.ts）。
 const LOGIN_BUFFER_ACCESS_KEY = 'wgrdg373hy26ww2';
 
 export type ScanStatus = 'waiting' | 'scanned' | 'authorized' | 'cancelled' | 'expired';
@@ -26,6 +27,8 @@ export interface WxLoginSession {
     state?: string;
     /** 36 位十六进制设备标识，回调以 Cookie qimei36 提交。 */
     qimei36?: string;
+    /** 应用宝设备 guid（与 state 相同，持久化备查）。 */
+    deviceGuid?: string;
     oauthCode?: string;
     openid?: string;
     nickname?: string;
@@ -64,6 +67,8 @@ export interface WxCredential {
     loginBufferAt?: number;
     channel?: 'appstore' | 'pcmgr';
     pcmgr?: PcmgrCredential;
+    deviceGuid?: string;
+    deviceQimei36?: string;
 }
 
 interface HttpResult {
@@ -104,8 +109,12 @@ export async function request(url: string, cookies: Map<string, string>, init: R
             // 回调只带官方客户端那两枚 Cookie：把 open.weixin 的会话 Cookie 也发到
             // yybadaccess 域会让新网关判定身份不一致（-107）。
             const merged = new Map<string, string>(options.skipCookieHeader ? [] : cookies);
-            for (const [name, value] of Object.entries(options.extraCookies || {})) merged.set(name, value);
+            // 设备 Cookie 只用于回调首跳；跟随 302 到 login_result 时不能泄漏 guid。
+            if (redirects === 0) {
+                for (const [name, value] of Object.entries(options.extraCookies || {})) merged.set(name, value);
+            }
             if (merged.size) headers.set('Cookie', cookieHeader(merged));
+            else headers.delete('cookie');
         }
         // fetch 网络层失败时 requestWithFallback 会重试并按 IP 直连兜底，
         // 抛出的错误里带有 ENOTFOUND / ECONNRESET 这类真实原因。
@@ -218,10 +227,16 @@ async function fetchUserInfo(
 }
 
 export class WxLoginService {
+    /** 可注入的涂抹设备签发/登记入口，测试时可替换为离线桩。 */
+    constructor(private readonly createDevice: () => Promise<AppstoreDevice> = createAppstoreDevice) {}
+
     async createQrSession(): Promise<{ session: WxLoginSession; qr: Buffer }> {
         const cookies = new Map<string, string>();
-        const state = crypto.randomBytes(16).toString('hex');
-        const qimei36 = crypto.randomBytes(18).toString('hex');
+        // 每次扫码都要新建设备身份：qimei36 必须是 snowflake 签发的 PC 型
+        // 并完成 pcyyb/subscribe 登记，回调才不会被新网关 403 拒绝。
+        const device = await this.createDevice();
+        const state = device.guid;
+        const qimei36 = device.qimei36;
         const params = new URLSearchParams({
             appid: OAUTH_APP_ID,
             redirect_uri: `${CALLBACK_URL}?login_type=WX`,
@@ -241,7 +256,7 @@ export class WxLoginService {
         if (!uuid) throw new Error('Unable to parse the WeChat QR session');
         const qr = await request(`${QR_IMAGE_BASE}${encodeURIComponent(uuid)}`, cookies);
         if (qr.status < 200 || qr.status >= 300) throw new Error(`Unable to download WeChat QR image (HTTP ${qr.status})`);
-        return { session: { cookies, uuid, state, qimei36 }, qr: qr.body };
+        return { session: { cookies, uuid, state, qimei36, deviceGuid: state }, qr: qr.body };
     }
 
     async poll(session: WxLoginSession): Promise<ScanStatus> {
@@ -320,6 +335,7 @@ export class WxLoginService {
         session.refreshToken = refreshToken;
         session.loginType = loginType;
         session.expiresAt = Date.now() + (Number.isFinite(expiresIn) && expiresIn > 0 ? expiresIn * 1000 : 2 * 60 * 60 * 1000);
+        session.deviceGuid = String(session.state || '');
         return { openid, loginBuffer };
     }
 
@@ -347,6 +363,8 @@ export class WxLoginService {
             loginType: session.loginType || 'WX',
             loginBuffer: session.loginBuffer,
             loginBufferAt: session.loginBuffer ? Date.now() : undefined,
+            deviceGuid: session.deviceGuid,
+            deviceQimei36: session.qimei36,
         };
     }
 

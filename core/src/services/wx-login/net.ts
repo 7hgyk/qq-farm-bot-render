@@ -44,6 +44,7 @@ const FALLBACK_IPS: Record<string, string[]> = {
     'aedns.weixin.qq.com': ['117.185.247.73', '183.192.196.31'],
     'open.weixin.qq.com': ['203.205.239.154', '203.205.232.110'],
     'long.open.weixin.qq.com': ['221.181.99.29', '221.181.99.44'],
+    'snowflake.qq.com': ['116.130.220.107', '125.36.181.166', '116.130.220.64'],
 };
 
 function sleep(ms: number): Promise<void> {

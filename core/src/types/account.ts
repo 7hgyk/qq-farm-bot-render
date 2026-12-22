@@ -35,6 +35,9 @@ export interface WxCredential {
   channel?: 'appstore' | 'pcmgr';
   /** 电脑管家凭据。 */
   pcmgr?: PcmgrCredential;
+  /** 应用宝设备身份：账号独立 guid 与 PC 型 qimei36（新网关回调/登记用）。 */
+  deviceGuid?: string;
+  deviceQimei36?: string;
 }
 
 export interface Account {

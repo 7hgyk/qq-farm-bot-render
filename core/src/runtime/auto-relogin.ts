@@ -96,6 +96,8 @@ function normalizeCredential(raw: any): WxCredential | null {
         loginType: String(raw.loginType || 'WX'),
         ...(raw.loginBuffer ? { loginBuffer: String(raw.loginBuffer) } : {}),
         ...(raw.loginBufferAt ? { loginBufferAt: Number(raw.loginBufferAt) } : {}),
+        ...(/^[0-9a-f]{32}$/.test(String(raw.deviceGuid || '')) ? { deviceGuid: String(raw.deviceGuid) } : {}),
+        ...(/^[0-9a-f]{36}$/.test(String(raw.deviceQimei36 || '')) ? { deviceQimei36: String(raw.deviceQimei36) } : {}),
         ...(pcmgr ? { channel: 'pcmgr' as const, pcmgr } : {}),
     };
 }
@@ -291,8 +293,8 @@ function createAutoReloginService(deps: AutoReloginDeps) {
         const account = findAccount(store, state.accountId);
         if (!account || state.cancelled) return;
         try {
-            // 推送的二维码走电脑管家通道：应用宝回调目前被腾讯网关拦截（403）。
-            const task = await wxLoginTaskManager.createTask('pcmgr');
+            // 应用宝扫码已按 2026-12 新网关补齐 PC 型 qimei36 与设备登记，推送二维码走应用宝通道。
+            const task = await wxLoginTaskManager.createTask('appstore');
             if (state.cancelled) {
                 wxLoginTaskManager.destroyTask(task.id);
                 return;

@@ -276,7 +276,8 @@ async function startQrLogin() {
   const version = flowVersion
   qrLoading.value = true
   try {
-    const response = await api.post('/api/wx-login/tasks', { app_id: 'wx5306c5978fdb76e4', channel: activeLoginTab.value === 'pcmgr_qr' ? 'pcmgr' : 'appstore' })
+    // 设备签发 + wss 登记可能耗时数秒，放宽默认 10 秒超时。
+    const response = await api.post('/api/wx-login/tasks', { app_id: 'wx5306c5978fdb76e4', channel: activeLoginTab.value === 'pcmgr_qr' ? 'pcmgr' : 'appstore' }, { timeout: 60_000 } as any)
     const task = response.data?.data
     const taskId = String(task?.task_id || '')
     if (!taskId)
