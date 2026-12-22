@@ -354,7 +354,9 @@ function parseBufferResponse(raw: Buffer): string {
             offset = skipFieldValue(raw, offset, typ);
         }
     }
-    if (code !== 0) throw new Error(`PCMgr GetLoginBuffer rejected: code=${code}`);
+    if (code !== 0) {
+        throw new Error(`PCMgr GetLoginBuffer rejected: code=${code}${code === 1 ? '（电脑管家授权被上游拒绝，请改用应用宝扫码登录）' : ''}`);
+    }
     if (!buffer) throw new Error('PCMgr response has no login buffer');
     return buffer;
 }

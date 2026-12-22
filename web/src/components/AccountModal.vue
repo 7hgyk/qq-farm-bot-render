@@ -366,7 +366,7 @@ onBeforeUnmount(() => {
             微信扫码登录
           </NTab>
           <NTab v-if="pcmgrQrLoginEnabled" name="pcmgr_qr">
-            电脑管家扫码登录
+            电脑管家（备用）
           </NTab>
         </NTabs>
 
