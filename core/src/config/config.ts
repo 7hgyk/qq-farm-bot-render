@@ -44,22 +44,24 @@ interface RuntimeConfig extends SystemConfig {
 // ============ 设备预设 ============
 
 // clientVersion 由 CONFIG.clientVersion 动态获取，不写死在预设中
-// 2026-12-22：QQ 与微信客户端均更新到 1.18.2.25_20261218，微信第 97 版包已确认。
-const DEFAULT_CLIENT_VERSION = '1.18.2.25_20261218';
-const DEFAULT_CLIENT_VERSION_UPDATED_AT = 1797602764387;
-const DEFAULT_WX_CLIENT_VERSION = '1.18.2.25_20261218';
-const DEFAULT_WX_CLIENT_VERSION_UPDATED_AT = 1797604560000;
+// 2026-12-24：客户端版本 1.18.3.27_20261223；微信第 98 版包（含 TSDK v3.9.0.1798014665）已确认。
+const DEFAULT_CLIENT_VERSION = '1.18.3.27_20261223';
+const DEFAULT_CLIENT_VERSION_UPDATED_AT = 1798014665000;
+const DEFAULT_WX_CLIENT_VERSION = '1.18.3.27_20261223';
+const DEFAULT_WX_CLIENT_VERSION_UPDATED_AT = 1798014665000;
 const DEFAULT_TIME_ZONE = 'Asia/Shanghai';
 
 /** 曾作为内置默认版本发布过的版本号，升级默认值时不能被旧配置时间戳挡住。 */
 const LEGACY_DEFAULT_CLIENT_VERSIONS: Record<'qq' | 'wx', readonly string[]> = {
     qq: [
         '1.18.2.24_20261218',
+        '1.18.2.25_20261218',
         '1.18.1.20_20261210',
         '1.18.1.19_20261210',
     ],
     wx: [
         '1.18.2.24_20261218',
+        '1.18.2.25_20261218',
         '1.18.1.20_20261210',
         '1.18.1.19_20261210',
     ],
