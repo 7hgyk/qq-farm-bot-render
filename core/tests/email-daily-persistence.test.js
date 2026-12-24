@@ -217,7 +217,6 @@ test('上游 Worker 的登录与跨日强制任务遵守邮箱时刻，同日整
         '../services/share': { checkDailyShareStatus: noop },
         '../services/monthcard': { performDailyMonthCardGift: noop },
         '../services/mall': { buyFreeGifts: noop },
-        '../services/qqvip': { performDailyVipGift: noop },
         '../utils/utils': { ...h.utils, setLogHook: noop },
     };
     const worker = vm.runInNewContext(`${fs.readFileSync(filename, 'utf8')}\n;({

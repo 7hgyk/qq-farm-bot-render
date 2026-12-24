@@ -391,7 +391,7 @@ defineExpose({
 
     <p class="rollback-panel__desc">
       <template v-if="!showBackupSwitch || backupEnabled">
-        QQ、微信客户端版本一致，且兼容当前游戏连接服务的历史版本可以回滚。
+        微信客户端版本一致，且兼容当前游戏连接服务的历史版本可以回滚。
       </template>
       <template v-else>
         从下次更新起只保留正在使用的版本。已有备份仍可回滚或手动删除。

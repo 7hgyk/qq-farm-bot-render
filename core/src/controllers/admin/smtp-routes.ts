@@ -66,7 +66,7 @@ function mountSmtpRoutes(app: Application, ctx: AdminContext): void {
             const info = await sendEmailMessage({
                 to,
                 subject: 'SMTP 配置测试',
-                text: `这是一封来自 QQ 农场 Bot 的 SMTP 测试邮件。\n发件邮箱: ${cfg.user}\n服务器: ${cfg.host}:${cfg.port}\n时间: ${new Date().toLocaleString('zh-CN', { hour12: false })}`,
+                text: `这是一封来自微信农场 Bot 的 SMTP 测试邮件。\n发件邮箱: ${cfg.user}\n服务器: ${cfg.host}:${cfg.port}\n时间: ${new Date().toLocaleString('zh-CN', { hour12: false })}`,
             });
             res.json({ ok: true, data: info, message: '测试邮件已发送' });
         } catch (e: any) {

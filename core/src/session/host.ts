@@ -160,7 +160,7 @@ async function dispatch(peer: Peer, frame: any) {
     if (op === 'openSession') {
         if (session || peer.session) throw new Error('账号已有会话');
         if (!params.accountId || !params.accountKey || !params.config?.code) throw new Error('缺少账号标识或登录凭据');
-        const fresh = new GatewaySession(params.accountKey, String(params.accountId), params.config.platform || 'qq');
+        const fresh = new GatewaySession(params.accountKey, String(params.accountId), 'wx');
         sessions.set(fresh.accountId, fresh);
         fresh.bind(peer);
         try {

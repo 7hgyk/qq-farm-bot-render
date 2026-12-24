@@ -15,7 +15,6 @@ function buildAccountKeys(account: any): Set<string> {
     };
     push(account && account.id);
     push(account && account.uin);
-    push(account && account.qq);
     return keys;
 }
 

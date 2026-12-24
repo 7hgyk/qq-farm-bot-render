@@ -10,24 +10,18 @@ const { CONFIG } = require('../config/config');
 const { ensureDataDir, getResourcePath } = require('../config/runtime-paths');
 const { log, logWarn } = require('./utils');
 
-// 两端各自下发独立构建：
-//   QQ   v3.9.0.1797585980 / 161134 B / f8c532f8…（QQ 尚未重新提取 1.18.3.27 包，先保留已验证构建）
-//   微信  v3.9.0.1798014665 / 161013 B / abcf078d…（微信第 98 版包内的 tsdk.wasm，客户端 1.18.3.27）
+// 仅支持微信端：微信第 98 版包内的 tsdk.wasm（客户端 1.18.3.27）。
 // 版本号和 wasm 二进制必须成对替换。
-const TSDK_VERSION = 'v3.9.0.1797585980';
-const TSDK_SHA256 = 'f8c532f8a58ef6bd4db16de31d1713a5bdbc1df77bfe8f74465b392e6a61e0b3';
+const TSDK_VERSION = 'v3.9.0.1798014665';
+const TSDK_SHA256 = 'abcf078d50669831aaf327ec3aa8a581a5e2a053c813747fc5cc1a7a612afc1c';
 const TSDK_BUILDS = Object.freeze({
-    qq: { file: 'tsdk.wasm', version: TSDK_VERSION, sha256: TSDK_SHA256 },
-    wx: { file: 'tsdk-wx.wasm', version: 'v3.9.0.1798014665', sha256: 'abcf078d50669831aaf327ec3aa8a581a5e2a053c813747fc5cc1a7a612afc1c' },
+    wx: { file: 'tsdk-wx.wasm', version: TSDK_VERSION, sha256: TSDK_SHA256 },
 });
 const MINI_PROGRAM_APP_IDS = Object.freeze({
-    qq: '1112386029',
     wx: 'wx5306c5978fdb76e4',
 });
 const TSDK_GAME_ID = 3167;
 const TSDK_APP_KEY = '0';
-const QQ_USER_DATA_PATH = 'qqfile://usr/';
-const QQ_DEVICE_TEXT = 'windows;windows;windows 10.0;0;';
 const RUNTIME_TABLE = Buffer.from([
     93, 86, 110, 34, 65, 129, 8, 113, 53, 192, 121, 32, 86, 162, 255, 139,
     217, 70, 223, 0, 45, 176, 85, 103, 234, 116, 120, 194, 206, 7, 176, 222,
@@ -36,14 +30,7 @@ const RUNTIME_TABLE = Buffer.from([
 ]);
 const MERGED_DATA_KEY = 1871261153;
 const MERGED_DATA_METADATA = [67371008, 404] as const;
-const QQ_HOST_FEATURE_STATE = Object.freeze({
-    currentPtr: 17288,
-    referencePtr: 17352,
-    length: 64,
-    nodeMismatchIndex: 1,
-});
-
-type TsdkPlatform = 'qq' | 'wx';
+type TsdkPlatform = 'wx';
 
 interface TsdkRuntimeOptions {
     accountId?: unknown;
@@ -54,31 +41,18 @@ interface TsdkRuntimeOptions {
 interface TsdkHostProfile {
     appId: string;
     debugMode: number;
-    deviceText?: string;
     platform: TsdkPlatform;
-    userDataPath?: string;
 }
 
-function resolveTsdkPlatform(value: unknown): TsdkPlatform {
-    const normalized = String(value || '').trim().toLowerCase();
-    return normalized === 'wx' || normalized === 'wechat' ? 'wx' : 'qq';
+function resolveTsdkPlatform(_value?: unknown): TsdkPlatform {
+    return 'wx';
 }
 
-function resolveTsdkHostProfile(value: unknown): TsdkHostProfile {
-    const platform = resolveTsdkPlatform(value);
-    if (platform === 'qq') {
-        return {
-            appId: MINI_PROGRAM_APP_IDS.qq,
-            debugMode: 0,
-            deviceText: QQ_DEVICE_TEXT,
-            platform,
-            userDataPath: QQ_USER_DATA_PATH,
-        };
-    }
+function resolveTsdkHostProfile(_value?: unknown): TsdkHostProfile {
     return {
         appId: MINI_PROGRAM_APP_IDS.wx,
         debugMode: 2,
-        platform,
+        platform: 'wx',
     };
 }
 
@@ -226,7 +200,7 @@ class TsdkRuntime {
     private resolveDataPath(input: string): string {
         const relative = String(input || '')
             .replaceAll('\\', '/')
-            .replace(/^(?:qq|wx)file:\/\/usr(?:\/|$)/i, '')
+            .replace(/^wxfile:\/\/usr(?:\/|$)/i, '')
             .replace(/^\/+/, '');
         const root = path.resolve(this.dataDir);
         const target = path.resolve(root, relative);
@@ -237,7 +211,6 @@ class TsdkRuntime {
     }
 
     private getDeviceText(): string {
-        if (this.hostProfile.deviceText) return this.hostProfile.deviceText;
         const device = CONFIG.deviceInfo || {};
         const model = String(device.deviceId || `${os.type()} ${os.arch()}`);
         const platform = String(CONFIG.os || process.platform).trim().toLowerCase();
@@ -289,20 +262,14 @@ class TsdkRuntime {
                     view[(outputPtr + 4) >> 2] = Math.floor(value / 0x100000000) >>> 0;
                     return 0;
                 },
-                i: (ptr: number, capacity: number) => this.writeCString(
-                    this.hostProfile.userDataPath || `${this.dataDir}${path.sep}`,
-                    ptr,
-                    capacity,
-                ),
+                i: (ptr: number, capacity: number) => this.writeCString(`${this.dataDir}${path.sep}`, ptr, capacity),
                 j: (ptr: number, capacity: number) => this.writeCString(this.getDeviceText(), ptr, capacity),
                 k: (ptr: number, capacity: number) => this.writeBytes(RUNTIME_TABLE, ptr, capacity),
                 l: () => this.hostProfile.debugMode,
                 m: (ptr: number, capacity: number) => this.writeCString(this.hostProfile.appId, ptr, capacity),
                 n: (ptr: number, capacity: number) => this.writeCString(this.hostProfile.appId, ptr, capacity),
                 // The WeChat import also writes environment-probe results; a missing probe must not be reported as passed.
-                o: () => this.warnOnce('integrity-functions', this.hostProfile.platform === 'wx'
-                    ? 'Node.js 环境不提供微信小游戏环境探测接口'
-                    : 'Node.js 环境不提供小游戏函数完整性列表'),
+                o: () => this.warnOnce('integrity-functions', 'Node.js 环境不提供微信小游戏环境探测接口'),
                 p: (filePtr: number) => {
                     try {
                         const stat = fs.statSync(this.resolveDataPath(this.readCString(filePtr)));
@@ -415,34 +382,6 @@ class TsdkRuntime {
         if (!this.ready || !this.exports || !this.memory || this.destroyed) throw new Error('TSDK 尚未就绪');
     }
 
-    private normalizeQqHostFeatureState(): void {
-        if (this.hostProfile.platform !== 'qq') return;
-        const {
-            currentPtr,
-            referencePtr,
-            length,
-            nodeMismatchIndex,
-        } = QQ_HOST_FEATURE_STATE;
-        this.ensureBounds(currentPtr, length);
-        this.ensureBounds(referencePtr, length);
-        const view = this.view();
-        const mismatches: number[] = [];
-        for (let index = 0; index < length; index += 1) {
-            if (view[currentPtr + index] !== view[referencePtr + index]) mismatches.push(index);
-        }
-        if (mismatches.length === 0) return;
-        const currentValue = view[currentPtr + nodeMismatchIndex];
-        const referenceValue = view[referencePtr + nodeMismatchIndex];
-        if (
-            mismatches.length !== 1
-            || mismatches[0] !== nodeMismatchIndex
-            || currentValue !== ((referenceValue + 1) & 0xFF)
-        ) {
-            throw new Error('TSDK QQ 宿主特征布局与已验证版本不一致');
-        }
-        view[currentPtr + nodeMismatchIndex] = referenceValue;
-    }
-
     private alloc(length: number): number {
         if (!this.exports) throw new Error('TSDK 尚未初始化');
         const size = Math.max(1, Math.floor(Number(length) || 0));
@@ -498,7 +437,6 @@ class TsdkRuntime {
 
     getEncryptedInitInfo(): string {
         this.assertReady();
-        this.normalizeQqHostFeatureState();
         const ptr = this.exports.H();
         return ptr ? this.readCString(ptr, 64 * 1024) : '';
     }

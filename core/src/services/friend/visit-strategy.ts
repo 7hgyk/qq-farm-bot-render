@@ -42,7 +42,6 @@ const {
     parseRpcErrorCode,
     isInvalidFriendAccessError,
     getInvalidKnownFriendGidSet,
-    getEffectiveKnownQqFriendGids,
     hasDueFriendSummary,
     postToMaster,
     removeKnownFriendGid,
@@ -404,16 +403,8 @@ export function cacheFriendsListFromReply(reply: any): any[] {
             return Number(a.gid || 0) - Number(b.gid || 0);
         });
 
-    // 部分回包保留已确认的详情；实时巡查仍单独按摘要时效更新状态。
-    if (reply?.partial) {
-        const known = new Set<number>(getEffectiveKnownQqFriendGids());
-        const merged = new Map((friendsListCache || []).filter(friend => known.has(friend.gid)).map(friend => [friend.gid, friend]));
-        for (const friend of result) merged.set(friend.gid, friend);
-        friendsListCache = [...merged.values()];
-    } else {
-        friendsListCache = result;
-        friendLastSeenAt.clear();
-    }
+    friendsListCache = result;
+    friendLastSeenAt.clear();
     friendsListCacheTime = Date.now();
     for (const friend of result) friendLastSeenAt.set(friend.gid, friendsListCacheTime);
     friendsListPartial = !!reply?.partial;

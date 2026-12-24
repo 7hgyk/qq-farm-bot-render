@@ -1290,10 +1290,6 @@ const selectedPresetId = ref('')
 const timeZoneOptions = ref([
   { label: '北京时间 / 上海（UTC+8）', value: 'Asia/Shanghai' },
 ])
-const platformOptions = [
-  { label: 'QQ', value: 'qq' },
-  { label: '微信', value: 'wx' },
-]
 const osOptions = [
   { label: 'Windows', value: 'Windows' },
   { label: 'iOS', value: 'iOS' },
@@ -2343,7 +2339,6 @@ onBeforeUnmount(() => {
                   <div class="settings-field-group">
                     <div class="settings-field-grid settings-field-grid--env">
                       <BaseInput v-model="localSystemConfig.serverUrl" label="服务器地址" placeholder="wss://..." />
-                      <BaseSelect v-model="localSystemConfig.platform" label="平台" :options="platformOptions" />
                       <BaseSelect v-model="localSystemConfig.timeZone" label="系统时区" :options="timeZoneOptions" />
                     </div>
                     <p class="settings-help">
@@ -2361,11 +2356,6 @@ onBeforeUnmount(() => {
                         label="操作系统"
                         :options="osOptions"
                         @change="localSystemConfig.os = String($event)"
-                      />
-                      <BaseInput
-                        v-model="localSystemConfig.deviceInfo.clientVersion"
-                        label="QQ 客户端版本"
-                        :placeholder="defaultSystemConfig.deviceInfo.clientVersion || '从服务器加载中...'"
                       />
                       <BaseInput v-model="localSystemConfig.wxClientVersion" label="微信客户端版本" :placeholder="defaultSystemConfig.wxClientVersion || '从服务器加载中...'" />
                       <BaseInput v-model="localSystemConfig.deviceInfo.sysSoftware" label="系统版本" placeholder="Windows 10" />

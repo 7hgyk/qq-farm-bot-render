@@ -18,7 +18,7 @@ const form = ref({
   port: 465,
   secure: true,
   user: '',
-  fromName: 'QQ农场 Bot',
+  fromName: '微信农场 Bot',
   pass: '',
   hasPass: false,
 })
@@ -154,7 +154,7 @@ onMounted(load)
         type="password"
         placeholder="邮箱客户端授权码，不是登录密码"
       />
-      <BaseInput v-model="form.fromName" label="发件人名称" type="text" placeholder="QQ农场 Bot" />
+      <BaseInput v-model="form.fromName" label="发件人名称" type="text" placeholder="微信农场 Bot" />
       <div class="smtp-ssl-wrap">
         <div class="smtp-ssl-toggle">
           <BaseSwitch v-model="form.secure" label="SSL 加密（465 端口开启）" />

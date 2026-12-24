@@ -43,7 +43,9 @@ function getAccounts(): AccountsData {
 
 function normalizeAccountsData(raw: unknown): AccountsData {
     const data: any = raw && typeof raw === 'object' ? raw : {};
-    const accounts: Account[] = (Array.isArray(data.accounts) ? data.accounts : []).map(normalizeAccount);
+    const accounts: Account[] = (Array.isArray(data.accounts) ? data.accounts : [])
+        .filter((account: any) => String(account?.platform || 'wx').trim().toLowerCase() !== 'qq')
+        .map(normalizeAccount);
     const maxId = accounts.reduce((m: number, a: any) => Math.max(m, Number.parseInt(a && a.id, 10) || 0), 0);
     let nextId = Number.parseInt(data.nextId, 10);
     if (!Number.isFinite(nextId) || nextId <= 0) nextId = maxId + 1;
@@ -107,9 +109,8 @@ function normalizeAccount(raw: any): Account {
         id: String(source.id || ''),
         name: String(source.name || ''),
         code: String(source.code || ''),
-        platform: String(source.platform || 'wx'),
+        platform: 'wx',
         uin: String(source.uin || ''),
-        qq: String(source.qq || source.uin || ''),
         avatar: String(source.avatar || source.avatarUrl || ''),
         createdAt: Number(source.createdAt) || Date.now(),
         updatedAt: Number(source.updatedAt) || Date.now(),
@@ -127,14 +128,14 @@ function addOrUpdateAccount(acc: Partial<Account> & { avatarUrl?: string }): Acc
     let touchedAccountId = '';
     const source: any = acc || {};
     const cleanAccount: any = {};
-    for (const key of ['id', 'name', 'code', 'platform', 'uin', 'qq', 'avatar', 'avatarUrl', 'nick', 'wxCredential']) {
+    for (const key of ['id', 'name', 'code', 'uin', 'avatar', 'avatarUrl', 'nick', 'wxCredential']) {
         if (source[key] !== undefined) cleanAccount[key] = source[key];
     }
     acc = cleanAccount;
     if (acc.id) {
         const idx = data.accounts.findIndex(a => a.id === acc.id);
         if (idx >= 0) {
-            data.accounts[idx] = { ...data.accounts[idx], ...acc, name: acc.name !== undefined ? acc.name : data.accounts[idx].name, updatedAt: Date.now() };
+            data.accounts[idx] = { ...data.accounts[idx], ...acc, platform: 'wx', name: acc.name !== undefined ? acc.name : data.accounts[idx].name, updatedAt: Date.now() };
             touchedAccountId = String(data.accounts[idx].id || '');
         }
     } else {
@@ -144,9 +145,8 @@ function addOrUpdateAccount(acc: Partial<Account> & { avatarUrl?: string }): Acc
             id: touchedAccountId,
             name: acc.name || `账号${id}`,
             code: acc.code || '',
-            platform: acc.platform || 'wx',
+            platform: 'wx',
             uin: acc.uin ? String(acc.uin) : '',
-            qq: acc.qq ? String(acc.qq) : (acc.uin ? String(acc.uin) : ''),
             avatar: acc.avatar || acc.avatarUrl || '',
             ...(acc.wxCredential ? { wxCredential: normalizeWxCredential(acc.wxCredential) } : {}),
             createdAt: Date.now(),

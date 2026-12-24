@@ -11,7 +11,6 @@ export {};
  * 我们使用 ReportArkClickRequest 来模拟已登录状态下的分享链接点击
  */
 
-const { CONFIG } = require('../config/config');
 const { getShareFilePath } = require('../config/runtime-paths');
 const { sendMsgAsync } = require('../utils/network');
 const { types } = require('../utils/proto');
@@ -102,12 +101,6 @@ const INVITE_REQUEST_DELAY: number = 2000;
  * 仅在微信环境下执行
  */
 async function processInviteCodes(): Promise<void> {
-    // 检查是否为微信环境
-    if (CONFIG.platform !== 'wx') {
-        log('邀请', '当前为 QQ 环境，跳过邀请码处理（仅微信支持）');
-        return;
-    }
-
     const invites: ParsedShareLink[] = readShareFile();
     if (invites.length === 0) {
         return;

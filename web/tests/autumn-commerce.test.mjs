@@ -97,14 +97,13 @@ test('mall actions distinguish stock, entitlement and current currency balances'
   assert.equal(action({ ...goods, price: { id: 1002, name: '点券', count: 42, balance: 13756 } }).enabled, true)
   assert.equal(action({ ...goods, price: { ...goods.price, balance: 4 } }).label, '余额不足')
   assert.equal(action({ ...goods, price: { ...goods.price, balance: null } }).label, '余额未确认')
-  for (const [purchaseStatus, label] of [['sold_out', '售罄'], ['svip_required', 'SVIP 限定'], ['owned', '已拥有'], ['ad_required', '广告领取'], ['share_required', '需先分享'], ['unavailable', '暂不可购买']]) {
+  for (const [purchaseStatus, label] of [['sold_out', '售罄'], ['owned', '已拥有'], ['ad_required', '广告领取'], ['share_required', '需先分享'], ['unavailable', '暂不可购买']]) {
     const result = action({ ...goods, purchaseStatus, purchasable: false })
     assert.equal(result.label, label)
     assert.equal(result.enabled, false)
   }
   assert.equal(action({ ...goods, isFree: true, purchaseStatus: 'sold_out', purchasable: false }).label, '已领取')
   assert.equal(action({ ...goods, purchaseStatus: undefined, limit: { remaining: 0 } }).label, '售罄')
-  assert.equal(action(goods, { isSvip: false, remainingDays: 0 }).enabled, false)
 })
 
 test('delayed diamond balance cannot leak across accounts or an account round trip', async (t) => {

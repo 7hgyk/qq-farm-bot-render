@@ -27,7 +27,6 @@ export interface WorkerState {
 export interface WorkerConfig {
   accountId: string;
   uin: string;
-  qq: string;
   code: string;
   platform: string;
 }

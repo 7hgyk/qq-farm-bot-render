@@ -1,7 +1,6 @@
 export {};
 export interface FriendInfo {
   gid: number;
-  qq: string;
   nickname: string;
   level: number;
   avatar: string;

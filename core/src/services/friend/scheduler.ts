@@ -583,7 +583,7 @@ async function checkAndAcceptApplications(): Promise<void> {
         log('申请', `发现 ${applications.length} 个待处理申请: ${names}`);
         await processFriendApplications(applications);
     } catch {
-        // 静默失败，可能是 QQ 平台不支持
+        // 静默失败，可能是当前平台不支持该接口
     }
 }
 

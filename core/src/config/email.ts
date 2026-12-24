@@ -10,7 +10,7 @@ const EMAIL_SMTP = {
     secure: String(process.env.BOT_SMTP_SECURE || 'true') !== 'false',
     user: process.env.BOT_SMTP_USER || '',
     pass: process.env.BOT_SMTP_PASS || '',
-    fromName: process.env.BOT_SMTP_FROM_NAME || 'QQ农场 Bot',
+    fromName: process.env.BOT_SMTP_FROM_NAME || '微信农场 Bot',
 };
 
 module.exports = { EMAIL_SMTP };

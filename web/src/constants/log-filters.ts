@@ -75,7 +75,6 @@ export const LOG_EVENTS: LogFilterOption[] = [
   { label: '完成任务', value: 'task_claim' },
   { label: '免费礼包', value: 'mall_free_gifts' },
   { label: '分享奖励', value: 'daily_share' },
-  { label: '会员礼包', value: 'vip_daily_gift' },
   { label: '月卡礼包', value: 'month_card_gift' },
   { label: '图鉴奖励', value: 'illustrated_rewards' },
   { label: '邮箱领取', value: 'email_rewards' },

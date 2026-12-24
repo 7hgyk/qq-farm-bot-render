@@ -122,9 +122,9 @@ onMounted(fetchGameVersion)
       <header class="logo-area">
         <BrandMark class="logo-icon" :size="58" />
         <div>
-          <span class="logo-kicker">QQ FARM</span>
+          <span class="logo-kicker">WECHAT FARM</span>
           <h1 class="logo-title">
-            QQ农场智能助手
+            微信农场智能助手
           </h1>
           <p class="logo-subtitle">
             超级管理员登录
@@ -190,7 +190,6 @@ onMounted(fetchGameVersion)
       <footer class="card-footer">
         <div class="footer-info">
           <span>Web v{{ appVersion }}</span>
-          <span v-if="gameVersion">QQ {{ gameVersion }}</span>
           <span v-if="wxGameVersion">微信 {{ wxGameVersion }}</span>
         </div>
         <a href="https://github.com/liyangpengs/qq-farm-bot" target="_blank" rel="noopener noreferrer" class="github-link" aria-label="GitHub">

@@ -14,7 +14,7 @@ import { useStatusStore } from '@/stores/status'
  * 牧场“我的任务”：与农场同一套展示，奖励由每日例程自动领取，这里只显示状态。
  * 每日任务、分享礼包是牧场自己的；邮箱、会员、月卡按账号与农场共用。
  */
-const SHARED_GIFTS = ['email_rewards', 'vip_daily_gift', 'month_card_gift']
+const SHARED_GIFTS = ['email_rewards', 'month_card_gift']
 
 const statusStore = useStatusStore()
 const { dailyGifts, dailyGiftsLoading, currentAccountConnected: isConnected } = storeToRefs(statusStore)

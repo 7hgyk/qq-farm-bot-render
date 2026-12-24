@@ -5,7 +5,7 @@ const { EventEmitter } = require('node:events');
 const WebSocket = require('ws');
 const { util: protobufUtil } = require('protobufjs');
 const { CONFIG } = require('../config/config');
-const { getClientVersion, getLoginDeviceInfo, isWechatPlatform } = require('./client-profile');
+const { getClientVersion, getLoginDeviceInfo } = require('./client-profile');
 const { createScheduler } = require('../services/scheduler');
 const { updateStatusFromLogin, updateStatusGold, updateStatusLevel } = require('../services/status');
 const { recordOperation } = require('../services/stats');
@@ -867,15 +867,6 @@ function handleNotify(msg: any): void {
             return;
         }
 
-        // VIP信息更新通知
-        if (type.includes('VipInfoUpdatedNTF')) {
-            try {
-                const notify = types.VipInfoUpdatedNTF.decode(eventBody);
-                networkEvents.emit('vipInfoUpdated', notify);
-            } catch {}
-            return;
-        }
-
         // 商城需求通知
         if (type.includes('NeedNotify')) {
             try {
@@ -969,10 +960,10 @@ function buildLoginBody(clientVersion = getClientVersion()): Buffer {
         device_info: getLoginDeviceInfo(clientVersion),
         share_cfg_id: toLong(0),
         // A standalone WeChat Code does not supply its entry-dependent launch scene.
-        scene_id: isWechatPlatform() ? undefined : '1234567',
+        scene_id: undefined,
         report_data: {
             ...(modern ? {} : { callback: '', cd_extend_info: '', click_id: '', clue_token: '', req_id: '', trackid: '' }),
-            minigame_channel: isWechatPlatform() ? 'other' : 'other-qq',
+            minigame_channel: 'other',
             minigame_platid: 2,
         },
         ...(modern ? { share_key: '', game_scene_id: 1 } : { extra: Buffer.alloc(0) }),
@@ -1235,7 +1226,7 @@ function connect(code: string | null, onLoginSuccess?: () => void): void {
     const clientVersion = getClientVersion();
     const url = new URL(CONFIG.serverUrl);
     url.search = new URLSearchParams({
-        platform: isWechatPlatform() ? 'wx' : CONFIG.platform,
+        platform: 'wx',
         os: CONFIG.os,
         ver: clientVersion,
         code: authCode,

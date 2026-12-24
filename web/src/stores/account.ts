@@ -23,19 +23,11 @@ export interface AccountLog {
 }
 
 export function getPlatformLabel(p?: string) {
-  if (p === 'qq')
-    return 'QQ'
-  if (p === 'wx')
-    return '微信'
-  return ''
+  return p ? '微信' : ''
 }
 
 export function getPlatformClass(p?: string) {
-  if (p === 'qq')
-    return 'bg-blue-100 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400'
-  if (p === 'wx')
-    return 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400'
-  return ''
+  return p ? 'bg-green-100 text-green-600 dark:bg-green-900/30 dark:text-green-400' : ''
 }
 
 export const useAccountStore = defineStore('account', () => {

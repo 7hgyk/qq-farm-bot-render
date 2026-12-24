@@ -46,7 +46,6 @@ export interface Account {
   code: string;
   platform: string;
   uin: string;
-  qq: string;
   avatar: string;
   nick?: string;
   /** 应用宝扫码凭据，用于掉线后免扫码自动重连。 */

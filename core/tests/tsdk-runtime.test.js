@@ -5,7 +5,6 @@ const fs = require('node:fs');
 const https = require('node:https');
 const os = require('node:os');
 const path = require('node:path');
-const { EventEmitter } = require('node:events');
 
 function httpStub() {
     const request = new EventEmitter();
@@ -13,6 +12,7 @@ function httpStub() {
     request.end = () => {};
     return request;
 }
+const { EventEmitter } = require('node:events');
 
 const {
     MINI_PROGRAM_APP_IDS,
@@ -23,16 +23,7 @@ const {
     resolveTsdkHostProfile,
 } = require('../dist/utils/tsdk-runtime');
 
-const EXPECTED_QQ_CREDENTIAL_BYTES = Buffer.from('001292e53ecbc23771eaf71cbff7d33b4a593f8a80a7d22616fa6be3aee3c02ddff16b7e7ee0e09b76b6d64ae539d601f882aa84f130e2f182e1170bc31d1a5ee1765e35610b9e68f1271ed85d25557a424b7f864b8ad1773451b2061c0e2a8c86abcd', 'hex');
-
-test('TSDK selects the mini-program host profile by account platform', () => {
-    assert.deepEqual(resolveTsdkHostProfile('qq'), {
-        appId: MINI_PROGRAM_APP_IDS.qq,
-        debugMode: 0,
-        deviceText: 'windows;windows;windows 10.0;0;',
-        platform: 'qq',
-        userDataPath: 'qqfile://usr/',
-    });
+test('TSDK uses the WeChat mini-program host profile', () => {
     assert.deepEqual(resolveTsdkHostProfile('wx'), {
         appId: MINI_PROGRAM_APP_IDS.wx,
         debugMode: 2,
@@ -40,107 +31,36 @@ test('TSDK selects the mini-program host profile by account platform', () => {
     });
 });
 
-test('QQ virtual user paths stay inside the account TSDK directory', () => {
-    const dataDir = path.join(os.tmpdir(), 'qq-farm-tsdk-path-test');
-    const runtime = new TsdkRuntime({ dataDir, platform: 'qq' });
+test('WeChat virtual user paths stay inside the account TSDK directory', () => {
+    const dataDir = path.join(os.tmpdir(), 'farm-tsdk-path-test');
+    const runtime = new TsdkRuntime({ dataDir });
 
-    assert.equal(runtime.resolveDataPath('qqfile://usr/state.bin'), path.join(dataDir, 'state.bin'));
+    assert.equal(runtime.resolveDataPath('wxfile://usr/state.bin'), path.join(dataDir, 'state.bin'));
     assert.throws(
-        () => runtime.resolveDataPath('qqfile://usr/../../outside.bin'),
+        () => runtime.resolveDataPath('wxfile://usr/../../outside.bin'),
         /TSDK 文件路径越出账号目录/,
     );
 });
 
-test('bundled TSDK matches the audited official QQ build', () => {
-    const wasmPath = path.join(__dirname, '..', 'src', 'utils', 'tsdk.wasm');
+test('bundled TSDK matches the audited official WeChat build', () => {
+    const wasmPath = path.join(__dirname, '..', 'src', 'utils', 'tsdk-wx.wasm');
     const hash = crypto.createHash('sha256').update(fs.readFileSync(wasmPath)).digest('hex');
 
-    assert.equal(TSDK_VERSION, 'v3.9.0.1797585980');
+    assert.equal(TSDK_VERSION, 'v3.9.0.1798014665');
     assert.equal(hash, TSDK_SHA256);
-});
-
-test('QQ host inputs reproduce the complete audited credential byte vector', async () => {
-    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'qq-farm-tsdk-test-'));
-    const originalHttpsGet = https.get;
-    let runtime;
-    try {
-        // Initialization seeds server time synchronously; the delayed network refresh is irrelevant to this vector.
-        https.get = httpStub;
-        runtime = new TsdkRuntime({
-            accountId: 'credential-vector',
-            dataDir: path.join(tempRoot, 'data'),
-            platform: 'qq',
-        });
-        await runtime.init();
-        runtime.bindUser('synthetic-qq-openid');
-        // Official synthetic harness lacks native host probes. Captured native credentials are compared separately.
-        runtime.normalizeQqHostFeatureState = () => {};
-
-        const encoded = runtime.getEncryptedInitInfo();
-        const decoded = Buffer.from(encoded, 'base64');
-        assert.equal(encoded.length, 132);
-        assert.deepEqual(decoded, EXPECTED_QQ_CREDENTIAL_BYTES);
-
-        const plaintext = Buffer.from('tsdk-transform-regression');
-        const encrypted = runtime.transform(plaintext, false);
-        assert.notDeepEqual(encrypted, plaintext);
-        assert.deepEqual(runtime.transform(encrypted, true), plaintext);
-    } finally {
-        runtime?.destroy();
-        https.get = originalHttpsGet;
-        const resolvedRoot = path.resolve(tempRoot);
-        const resolvedTemp = path.resolve(os.tmpdir());
-        assert.ok(resolvedRoot.startsWith(`${resolvedTemp}${path.sep}`));
-        assert.ok(path.basename(resolvedRoot).startsWith('qq-farm-tsdk-test-'));
-        fs.rmSync(resolvedRoot, { recursive: true, force: true });
-    }
-});
-
-test('WeChat normalizes the configured platform and matches the official synthetic host vector', async () => {
-    // Deterministic synthetic vector for WeChat package 87 (v3.9.0.1795598186), not a live session.
-    const expected = Buffer.from('8949fd272935978066465dde4b2bd8e846cf87227514c28a738243d822a541349169308e67bb1efa923417fde51c04f2aded5510d28d0b3e2f420cb0c8321c27c6df005b09b1fe10dc6fd5727b0e5c4239e6f53bc017adc4582bf9195a3adfa43118fcb79391185e13dc868c024633ce25eca2786a9b02', 'hex');
-    const { CONFIG } = require('../dist/config/config');
-    const originalOs = CONFIG.os;
-    const originalDevice = CONFIG.deviceInfo;
-    const originalGet = https.get;
-    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'qq-farm-tsdk-wx-vector-'));
-    let runtime;
-    try {
-        CONFIG.os = ' Windows ';
-        CONFIG.deviceInfo = { ...originalDevice, deviceId: 'audit-model', sysSoftware: 'audit-system' };
-        https.get = httpStub;
-        runtime = new TsdkRuntime({ dataDir, platform: 'wx' });
-        assert.equal(runtime.getDeviceText(), 'audit-model;windows;audit-system;Node.js;');
-        assert.equal(new TsdkRuntime({ dataDir, platform: 'qq' }).getDeviceText(), 'windows;windows;windows 10.0;0;');
-        await runtime.init();
-        runtime.bindUser('synthetic-wx-openid');
-        assert.deepEqual(Buffer.from(runtime.getEncryptedInitInfo(), 'base64'), expected);
-        // Missing WeChat host capability remains visible; QQ's state adjustment does not run here.
-        const result = runtime.exports.C();
-        assert.equal(new Uint8Array(runtime.memory.buffer)[result + 1], 1);
-    } finally {
-        runtime?.destroy();
-        CONFIG.os = originalOs;
-        CONFIG.deviceInfo = originalDevice;
-        https.get = originalGet;
-        assert.ok(path.resolve(dataDir).startsWith(path.resolve(os.tmpdir()) + path.sep));
-        assert.ok(path.basename(dataDir).startsWith('qq-farm-tsdk-wx-vector-'));
-        fs.rmSync(dataDir, { recursive: true, force: true });
-    }
+    assert.equal(TSDK_BUILDS.wx.file, 'tsdk-wx.wasm');
 });
 
 test('WeChat loads its audited WASM and reports unsupported host calls without user data', async () => {
     const build = TSDK_BUILDS.wx;
-    assert.equal(build.version, 'v3.9.0.1798014665');
-    assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(__dirname, '../src/utils', build.file))).digest('hex'), build.sha256);
     const originalGet = https.get;
     const originalRequest = https.request;
-    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'qq-farm-tsdk-wx-'));
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'farm-tsdk-wx-'));
     let runtime;
     try {
         https.get = httpStub;
         https.request = httpStub;
-        runtime = new TsdkRuntime({ dataDir, platform: 'wx' });
+        runtime = new TsdkRuntime({ dataDir });
         await runtime.init();
         runtime.bindUser('synthetic-wx-openid');
         assert.equal(runtime.getDiagnostics().version, build.version);
@@ -156,65 +76,64 @@ test('WeChat loads its audited WASM and reports unsupported host calls without u
         assert.ok(!JSON.stringify(runtime.getDiagnostics()).includes('synthetic-wx-openid'));
         const pkgAssets = require('../package.json').pkg.assets;
         assert.ok(pkgAssets.includes('src/utils/tsdk-wx.wasm'));
+        assert.ok(!pkgAssets.includes('src/utils/tsdk.wasm'));
         assert.match(fs.readFileSync(path.join(__dirname, '../Dockerfile'), 'utf8'), /COPY[^\n]+tsdk-wx\.wasm/);
     } finally {
         runtime?.destroy();
         https.get = originalGet;
         https.request = originalRequest;
         assert.ok(path.resolve(dataDir).startsWith(path.resolve(os.tmpdir()) + path.sep));
-        assert.ok(path.basename(dataDir).startsWith('qq-farm-tsdk-wx-'));
+        assert.ok(path.basename(dataDir).startsWith('farm-tsdk-wx-'));
         fs.rmSync(dataDir, { recursive: true, force: true });
     }
 });
 
 test('unsupported ACEVM fingerprints exact bounded bytes without executing or retaining task content', () => {
-    for (const platform of ['qq', 'wx']) {
-        const runtime = new TsdkRuntime({ dataDir: path.join(os.tmpdir(), 'synthetic-acevm-diagnostics'), platform });
-        runtime.memory = new WebAssembly.Memory({ initial: 2 });
-        const view = new Uint8Array(runtime.memory.buffer);
-        const invoke = runtime.createImports().a.e;
-        try {
-            assert.equal(runtime.getDiagnostics().lastUnsupportedAceVmTaskHash, '');
-            const tasks = [Buffer.from('{"synthetic":"甲"}'), Buffer.from('{"synthetic":"乙"}'), Buffer.from([0xFF, 0xFE])];
-            assert.equal(tasks[0].length, tasks[1].length);
-            const hashes = [];
-            for (const task of tasks) {
-                view.set(task, 64);
-                view[64 + task.length] = 0;
-                assert.equal(invoke(64), 0);
-                const result = runtime.getDiagnostics();
-                assert.equal(result.lastUnsupportedAceVmTaskHash, crypto.createHash('sha256').update(task).digest('hex'));
-                assert.equal(result.lastUnsupportedAceVmTaskBytes, task.length);
-                assert.equal(result.lastUnsupportedAceVmTaskReadFailed, false);
-                assert.ok(!JSON.stringify(result).includes('synthetic'));
-                hashes.push(result.lastUnsupportedAceVmTaskHash);
-            }
-            assert.notEqual(hashes[0], hashes[1]);
-            assert.equal(runtime.getDiagnostics().unsupportedAceVmCalls, tasks.length);
-            for (const ptr of [undefined, 0, -1, view.length, Number.NaN]) {
-                assert.equal(invoke(ptr), 0);
-                const result = runtime.getDiagnostics();
-                assert.equal(result.lastUnsupportedAceVmTaskHash, '');
-                assert.equal(result.lastUnsupportedAceVmTaskReadFailed, true);
-            }
-            view.fill(65, 64, 64 + 65537);
+    const runtime = new TsdkRuntime({ dataDir: path.join(os.tmpdir(), 'synthetic-acevm-diagnostics') });
+    runtime.memory = new WebAssembly.Memory({ initial: 2 });
+    const view = new Uint8Array(runtime.memory.buffer);
+    const invoke = runtime.createImports().a.e;
+    try {
+        assert.equal(runtime.getDiagnostics().lastUnsupportedAceVmTaskHash, '');
+        const tasks = [Buffer.from('{"synthetic":"甲"}'), Buffer.from('{"synthetic":"乙"}'), Buffer.from([0xFF, 0xFE])];
+        assert.equal(tasks[0].length, tasks[1].length);
+        const hashes = [];
+        for (const task of tasks) {
+            view.set(task, 64);
+            view[64 + task.length] = 0;
             assert.equal(invoke(64), 0);
-            assert.equal(runtime.getDiagnostics().lastUnsupportedAceVmTaskReadFailed, true);
-            view[64 + 65536] = 0;
-            assert.equal(invoke(64), 0);
-            assert.equal(runtime.getDiagnostics().lastUnsupportedAceVmTaskBytes, 65536);
-            assert.equal(runtime.getDiagnostics().lastUnsupportedAceVmTaskReadFailed, false);
-        } finally {
-            runtime.destroy();
+            const result = runtime.getDiagnostics();
+            assert.equal(result.lastUnsupportedAceVmTaskHash, crypto.createHash('sha256').update(task).digest('hex'));
+            assert.equal(result.lastUnsupportedAceVmTaskBytes, task.length);
+            assert.equal(result.lastUnsupportedAceVmTaskReadFailed, false);
+            assert.ok(!JSON.stringify(result).includes('synthetic'));
+            hashes.push(result.lastUnsupportedAceVmTaskHash);
         }
-        const next = new TsdkRuntime({ dataDir: path.join(os.tmpdir(), 'synthetic-acevm-diagnostics'), platform });
-        assert.equal(next.getDiagnostics().unsupportedAceVmCalls, 0);
-        assert.equal(next.getDiagnostics().lastUnsupportedAceVmTaskHash, '');
-        next.destroy();
+        assert.notEqual(hashes[0], hashes[1]);
+        assert.equal(runtime.getDiagnostics().unsupportedAceVmCalls, tasks.length);
+        for (const ptr of [undefined, 0, -1, view.length, Number.NaN]) {
+            assert.equal(invoke(ptr), 0);
+            const result = runtime.getDiagnostics();
+            assert.equal(result.lastUnsupportedAceVmTaskHash, '');
+            assert.equal(result.lastUnsupportedAceVmTaskReadFailed, true);
+        }
+        view.fill(65, 64, 64 + 65537);
+        assert.equal(invoke(64), 0);
+        assert.equal(runtime.getDiagnostics().lastUnsupportedAceVmTaskReadFailed, true);
+        view[64 + 65536] = 0;
+        assert.equal(invoke(64), 0);
+        assert.equal(runtime.getDiagnostics().lastUnsupportedAceVmTaskBytes, 65536);
+        assert.equal(runtime.getDiagnostics().lastUnsupportedAceVmTaskReadFailed, false);
+    } finally {
+        runtime.destroy();
     }
+    const next = new TsdkRuntime({ dataDir: path.join(os.tmpdir(), 'synthetic-acevm-diagnostics') });
+    assert.equal(next.getDiagnostics().unsupportedAceVmCalls, 0);
+    assert.equal(next.getDiagnostics().lastUnsupportedAceVmTaskHash, '');
+    next.destroy();
 });
 
-test('compiled pkg layout resolves platform WASM assets from src', async () => {
+test('compiled pkg layout resolves WeChat WASM asset from src', async () => {
     const vm = require('node:vm');
     const { createRequire } = require('node:module');
     const filename = path.resolve(__dirname, '../dist/utils/tsdk-runtime.js');
@@ -228,22 +147,20 @@ test('compiled pkg layout resolves platform WASM assets from src', async () => {
     };
     vm.runInNewContext(fs.readFileSync(filename, 'utf8'), sandbox, { filename });
     const originalGet = https.get;
-    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'qq-farm-tsdk-pkg-'));
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'farm-tsdk-pkg-'));
     try {
         https.get = () => ({ on() { return this; } });
-        for (const platform of ['qq', 'wx']) {
-            const runtime = new sandbox.module.exports.TsdkRuntime({ dataDir, platform });
-            try {
-                await runtime.init();
-                assert.equal(runtime.getDiagnostics().version, TSDK_BUILDS[platform].version);
-                assert.equal(runtime.getDiagnostics().wasmSha256, TSDK_BUILDS[platform].sha256);
-                assert.equal(path.basename(runtime.getDiagnostics().wasmPath), TSDK_BUILDS[platform].file);
-            } finally { runtime.destroy(); }
-        }
+        const runtime = new sandbox.module.exports.TsdkRuntime({ dataDir });
+        try {
+            await runtime.init();
+            assert.equal(runtime.getDiagnostics().version, TSDK_BUILDS.wx.version);
+            assert.equal(runtime.getDiagnostics().wasmSha256, TSDK_BUILDS.wx.sha256);
+            assert.equal(path.basename(runtime.getDiagnostics().wasmPath), TSDK_BUILDS.wx.file);
+        } finally { runtime.destroy(); }
     } finally {
         https.get = originalGet;
         assert.ok(path.resolve(dataDir).startsWith(path.resolve(os.tmpdir()) + path.sep));
-        assert.ok(path.basename(dataDir).startsWith('qq-farm-tsdk-pkg-'));
+        assert.ok(path.basename(dataDir).startsWith('farm-tsdk-pkg-'));
         fs.rmSync(dataDir, { recursive: true, force: true });
     }
 });

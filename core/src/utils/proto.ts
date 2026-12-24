@@ -38,7 +38,6 @@ async function loadProto(): Promise<void> {
         getResourcePath('proto', 'mallpb.proto'),
         getResourcePath('proto', 'mysteryshoppb.proto'),
         getResourcePath('proto', 'redpacketpb.proto'),
-        getResourcePath('proto', 'qqvippb.proto'),
         getResourcePath('proto', 'sharepb.proto'),
         getResourcePath('proto', 'illustratedpb.proto'),
         getResourcePath('proto', 'cardbookpb.proto'),
@@ -192,12 +191,6 @@ async function loadProto(): Promise<void> {
     types.ActiveMysteryShopNPC = root.lookupType('gamepb.mysteryshoppb.ActiveNPC');
     types.MysteryShopBuyRequest = root.lookupType('gamepb.mysteryshoppb.BuyRequest');
     types.MysteryShopBuyReply = root.lookupType('gamepb.mysteryshoppb.BuyReply');
-    types.GetQQVipRewardsStatusRequest = root.lookupType('gamepb.qqvippb.GetQQVipRewardsStatusRequest');
-    types.GetQQVipRewardsStatusReply = root.lookupType('gamepb.qqvippb.GetQQVipRewardsStatusReply');
-    types.RefreshVipInfoRequest = root.lookupType('gamepb.qqvippb.RefreshVipInfoRequest');
-    types.RefreshVipInfoReply = root.lookupType('gamepb.qqvippb.RefreshVipInfoReply');
-    types.ClaimQQVipRewardsRequest = root.lookupType('gamepb.qqvippb.ClaimQQVipRewardsRequest');
-    types.ClaimQQVipRewardsReply = root.lookupType('gamepb.qqvippb.ClaimQQVipRewardsReply');
     types.CheckCanShareRequest = root.lookupType('gamepb.sharepb.CheckCanShareRequest');
     types.CheckCanShareReply = root.lookupType('gamepb.sharepb.CheckCanShareReply');
     types.ReportShareRequest = root.lookupType('gamepb.sharepb.ReportShareRequest');
@@ -442,7 +435,6 @@ async function loadProto(): Promise<void> {
     types.GoodsUnlockNotify = root.lookupType('gamepb.shoppb.GoodsUnlockNotify');
     types.TaskInfoNotify = root.lookupType('gamepb.taskpb.TaskInfoNotify');
     types.NeedNotify = root.lookupType('gamepb.mallpb.NeedNotify');
-    types.VipInfoUpdatedNTF = root.lookupType('gamepb.qqvippb.VipInfoUpdatedNTF');
     types.AvatarFrameRedDotNotify = root.lookupType('gamepb.avatarframepb.AvatarFrameRedDotNotify');
     types.RechargeInfoNotify = root.lookupType('gamepb.paypb.RechargeInfoNotify');
     types.AchieveRedDotNotify = root.lookupType('gamepb.achievepb.AchieveRedDotNotify');

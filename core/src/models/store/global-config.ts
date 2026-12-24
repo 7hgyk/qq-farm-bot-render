@@ -232,7 +232,7 @@ function setSystemConfig(config: Partial<SystemConfig> | undefined): SystemConfi
         clientVersionUpdatedAt,
         wxClientVersion,
         wxClientVersionUpdatedAt,
-        platform: String(config.platform || current?.platform || 'wx').trim(),
+        platform: 'wx',
         os: deviceInfo.os,
         timeZone: normalizeTimeZone(config.timeZone || current?.timeZone || DEFAULT_TIME_ZONE),
         deviceInfo,
@@ -252,7 +252,7 @@ if (globalConfig.systemConfig) {
     const legacyDevice = String(oldDevice.deviceId || '') === 'Xiaomi 14'
         || String(oldDevice.userAgent || '').includes('23127PN0CC')
         || String(oldDevice.sysSoftware || '') === 'Android 14';
-    if (normalizedServer !== globalConfig.systemConfig.serverUrl || legacyDevice || globalConfig.systemConfig.platform === 'qq') {
+    if (normalizedServer !== globalConfig.systemConfig.serverUrl || legacyDevice || globalConfig.systemConfig.platform !== 'wx') {
         const fallbackDevice = getDefaultSystemConfig().deviceInfo;
         globalConfig.systemConfig = {
             ...globalConfig.systemConfig,

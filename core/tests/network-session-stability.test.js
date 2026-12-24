@@ -59,19 +59,19 @@ function harness() {
     return { api, sockets, requests, tasks, advance: ms => { mono += ms; wall += ms; }, jumpWall: ms => { wall += ms; } };
 }
 
-test('each session pins its platform version from handshake through login and heartbeat', async () => {
+test('each session pins its WeChat version from handshake through login and heartbeat', async () => {
     await loadProto();
     const saved = { platform: CONFIG.platform, clientVersion: CONFIG.clientVersion, wxClientVersion: CONFIG.wxClientVersion };
     try {
-        for (const platform of ['qq', 'wx', 'wechat']) {
+        for (const platform of ['wx']) {
             CONFIG.platform = platform;
-            CONFIG.clientVersion = '1.15.0.2_qq';
+            CONFIG.clientVersion = '1.15.0.2_legacy';
             CONFIG.wxClientVersion = '1.15.0.2_wx';
-            const expected = platform === 'qq' ? CONFIG.clientVersion : CONFIG.wxClientVersion;
+            const expected = CONFIG.wxClientVersion;
             const h = harness();
             h.api.connect('synthetic-code');
             assert.equal(new URL(h.sockets[0].url).searchParams.get('ver'), expected);
-            assert.equal(new URL(h.sockets[0].url).searchParams.get('platform'), platform === 'qq' ? 'qq' : 'wx');
+            assert.equal(new URL(h.sockets[0].url).searchParams.get('platform'), 'wx');
             assert.equal(h.sockets[0].options.handshakeTimeout, 20000);
             // A settings broadcast while connecting must not change the login RPC or version.
             CONFIG.clientVersion = '1.14.2.15_old';

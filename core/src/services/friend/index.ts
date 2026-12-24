@@ -4,8 +4,6 @@
 
 export {
     removeKnownFriendGid,
-    syncKnownFriendGidsFromFriends,
-    syncKnownFriendGidsFromRecentVisitors,
 } from './gid-manager';
 
 export {

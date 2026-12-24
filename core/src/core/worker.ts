@@ -14,7 +14,6 @@ const { getInteractRecords } = require('../services/interact');
 const { processInviteCodes } = require('../services/invite');
 const { autoBuyFertilizer, checkAndBuyFertilizerBoth, buyFreeGifts, getFreeGiftDailyState } = require('../services/mall');
 const { performDailyMonthCardGift, getMonthCardDailyState } = require('../services/monthcard');
-const { performDailyVipGift, getVipDailyState } = require('../services/qqvip');
 const { runExclusiveAutomationTask } = require('../services/automation-lock');
 const ranchAutomation = require('../services/ranch/automation');
 const { isRanchMarketEnabled, RANCH_MARKET_SWITCH_BY_CURRENCY } = require('../config/ranch-automation');
@@ -202,7 +201,6 @@ async function runDailyRoutines(force: boolean = false): Promise<void> {
         await checkDailyShareStatus(force);
         await performDailyMonthCardGift(force);
         await buyFreeGifts(force);
-        await performDailyVipGift(force);
     } catch (e: any) {
         log('系统', `每日任务调度失败: ${e.message}`, { module: 'system', event: '每日任务', result: 'error' });
     }
@@ -665,7 +663,7 @@ async function startBot(config: any): Promise<void> {
     if (systemDeviceInfo) updateRuntimeConfig({ deviceInfo: systemDeviceInfo });
     if (systemWxClientVersion !== undefined) updateRuntimeConfig({ wxClientVersion: String(systemWxClientVersion || '') });
     if (systemClientVersion !== undefined) updateRuntimeConfig({ clientVersion: String(systemClientVersion || '') });
-    CONFIG.platform = platform || 'wx';
+    CONFIG.platform = 'wx';
     // 注意：间隔配置由 applyIntervalsToRuntime 统一处理，不要在这里覆盖
 
     await loadProto();
@@ -1376,7 +1374,6 @@ async function getDailyGiftOverview(propagateErrors: boolean = false): Promise<a
     const email = getEmailDailyState ? getEmailDailyState() : { doneToday: false, lastCheckAt: 0 };
     const free = getFreeGiftDailyState ? getFreeGiftDailyState() : { doneToday: false, lastClaimAt: 0 };
     const share = getShareDailyState ? getShareDailyState() : { doneToday: false, lastClaimAt: 0 };
-    const vip = getVipDailyState ? getVipDailyState() : { doneToday: false, lastClaimAt: 0 };
     const month = getMonthCardDailyState ? getMonthCardDailyState() : { doneToday: false, lastClaimAt: 0 };
 
     return {
@@ -1425,18 +1422,6 @@ async function getDailyGiftOverview(propagateErrors: boolean = false): Promise<a
                 checkStatus: String(share.checkStatus || 'unchecked'),
                 canShare: typeof share.canShare === 'boolean' ? share.canShare : null,
                 lastAt: Number(share.lastClaimAt || share.lastCheckAt || 0),
-            },
-            {
-                key: 'vip_daily_gift',
-                label: '会员礼包',
-                enabled: true,
-                doneToday: !!vip.doneToday,
-                lastAt: Math.max(Number(vip.lastClaimAt || 0), Number(vip.lastCheckAt || 0)),
-                isVip: typeof vip.isVip === 'boolean' ? vip.isVip : null,
-                hasGift: typeof vip.hasGift === 'boolean' ? vip.hasGift : null,
-                canClaim: typeof vip.canClaim === 'boolean' ? vip.canClaim : null,
-                result: vip.result || '',
-                lastError: vip.lastError || '',
             },
             {
                 key: 'month_card_gift',

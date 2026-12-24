@@ -52,34 +52,22 @@ const DEFAULT_WX_CLIENT_VERSION_UPDATED_AT = 1798014665000;
 const DEFAULT_TIME_ZONE = 'Asia/Shanghai';
 
 /** 曾作为内置默认版本发布过的版本号，升级默认值时不能被旧配置时间戳挡住。 */
-const LEGACY_DEFAULT_CLIENT_VERSIONS: Record<'qq' | 'wx', readonly string[]> = {
-    qq: [
-        '1.18.2.24_20261218',
-        '1.18.2.25_20261218',
-        '1.18.1.20_20261210',
-        '1.18.1.19_20261210',
-    ],
-    wx: [
-        '1.18.2.24_20261218',
-        '1.18.2.25_20261218',
-        '1.18.1.20_20261210',
-        '1.18.1.19_20261210',
-    ],
-};
+const LEGACY_DEFAULT_CLIENT_VERSIONS: readonly string[] = [
+    '1.18.2.24_20261218',
+    '1.18.2.25_20261218',
+    '1.18.1.20_20261210',
+    '1.18.1.19_20261210',
+];
 
-function resolveClientVersion(savedVersion: unknown, savedUpdatedAt: unknown, platform = 'qq'): { clientVersion: string; clientVersionUpdatedAt: number } {
-    const isWechat = ['wx', 'wechat'].includes(String(platform || '').trim().toLowerCase());
-    const defaultVersion = isWechat ? DEFAULT_WX_CLIENT_VERSION : DEFAULT_CLIENT_VERSION;
-    const defaultUpdatedAt = isWechat ? DEFAULT_WX_CLIENT_VERSION_UPDATED_AT : DEFAULT_CLIENT_VERSION_UPDATED_AT;
+function resolveClientVersion(savedVersion: unknown, savedUpdatedAt: unknown, _platform?: unknown): { clientVersion: string; clientVersionUpdatedAt: number } {
     const version = String(savedVersion || '').trim();
     const updatedAt = Number(savedUpdatedAt);
-    const legacyDefaults = LEGACY_DEFAULT_CLIENT_VERSIONS[isWechat ? 'wx' : 'qq'];
-    if (version && Number.isFinite(updatedAt) && updatedAt > defaultUpdatedAt && !legacyDefaults.includes(version)) {
+    if (version && Number.isFinite(updatedAt) && updatedAt > DEFAULT_WX_CLIENT_VERSION_UPDATED_AT && !LEGACY_DEFAULT_CLIENT_VERSIONS.includes(version)) {
         return { clientVersion: version, clientVersionUpdatedAt: updatedAt };
     }
     return {
-        clientVersion: defaultVersion,
-        clientVersionUpdatedAt: defaultUpdatedAt,
+        clientVersion: DEFAULT_WX_CLIENT_VERSION,
+        clientVersionUpdatedAt: DEFAULT_WX_CLIENT_VERSION_UPDATED_AT,
     };
 }
 
@@ -89,7 +77,7 @@ function resolveClientVersionUpdatedAt(
     currentUpdatedAt: unknown,
     requestedUpdatedAt: unknown,
     now: number = Date.now(),
-    platform = 'qq',
+    _platform?: unknown,
 ): number {
     const requested = Number(requestedUpdatedAt);
     const current = Number(currentUpdatedAt);
@@ -98,8 +86,7 @@ function resolveClientVersionUpdatedAt(
         return requested;
     }
     if (versionChanged) return now;
-    return Number.isFinite(current) && current > 0 ? current
-        : (['wx', 'wechat'].includes(platform) ? DEFAULT_WX_CLIENT_VERSION_UPDATED_AT : DEFAULT_CLIENT_VERSION_UPDATED_AT);
+    return Number.isFinite(current) && current > 0 ? current : DEFAULT_WX_CLIENT_VERSION_UPDATED_AT;
 }
 
 const TIME_ZONE_OPTIONS = [
@@ -261,9 +248,15 @@ function updateRuntimeConfig(newConfig: Partial<SystemConfig>): void {
     if (newConfig.serverUrl && typeof newConfig.serverUrl === 'string') {
         CONFIG.serverUrl = newConfig.serverUrl;
     }
-    if (newConfig.clientVersion && typeof newConfig.clientVersion === 'string') {
-        CONFIG.clientVersion = newConfig.clientVersion;
-        CONFIG.deviceInfo.clientVersion = newConfig.clientVersion;
+    // 仅支持微信端：clientVersion 作为兼容字段与微信版本保持一致。
+    if (typeof newConfig.wxClientVersion === 'string' && newConfig.wxClientVersion.trim()) {
+        CONFIG.wxClientVersion = newConfig.wxClientVersion.trim();
+        CONFIG.clientVersion = CONFIG.wxClientVersion;
+        CONFIG.deviceInfo.clientVersion = CONFIG.wxClientVersion;
+    } else if (typeof newConfig.clientVersion === 'string' && newConfig.clientVersion.trim()) {
+        CONFIG.clientVersion = newConfig.clientVersion.trim();
+        CONFIG.wxClientVersion = CONFIG.clientVersion;
+        CONFIG.deviceInfo.clientVersion = CONFIG.clientVersion;
     }
     if (newConfig.clientVersionUpdatedAt !== undefined) {
         const updatedAt = Number(newConfig.clientVersionUpdatedAt);
@@ -278,9 +271,7 @@ function updateRuntimeConfig(newConfig: Partial<SystemConfig>): void {
         const updatedAt = Number(newConfig.wxClientVersionUpdatedAt);
         if (Number.isFinite(updatedAt) && updatedAt > 0) CONFIG.wxClientVersionUpdatedAt = updatedAt;
     }
-    if (newConfig.platform && typeof newConfig.platform === 'string') {
-        CONFIG.platform = newConfig.platform;
-    }
+    CONFIG.platform = 'wx';
     if (newConfig.os && typeof newConfig.os === 'string') {
         CONFIG.os = newConfig.os;
     }
@@ -291,7 +282,8 @@ function updateRuntimeConfig(newConfig: Partial<SystemConfig>): void {
         CONFIG.deviceInfo = normalizeDeviceInfo(newConfig.deviceInfo);
         // 同步 os 与 clientVersion 到顶层
         CONFIG.os = CONFIG.deviceInfo.os;
-        CONFIG.clientVersion = CONFIG.deviceInfo.clientVersion;
+        CONFIG.clientVersion = CONFIG.wxClientVersion;
+        CONFIG.deviceInfo.clientVersion = CONFIG.wxClientVersion;
     }
 }
 

@@ -72,8 +72,8 @@ export interface ParsedGameSettings {
 }
 
 export interface PublicDetectedSource {
-    id: 'qq' | 'wx';
-    platform: 'qq' | 'wx';
+    id: 'wx';
+    platform: 'wx';
     label: string;
     clientVersion: string;
     packageVersion?: string;
@@ -110,7 +110,7 @@ export interface SyncSummary {
 
 export interface PersistedSyncState {
     syncedAt: number;
-    sourceId: 'qq' | 'wx' | 'settings';
+    sourceId: 'wx' | 'settings';
     sourceLabel: string;
     clientVersion: string;
     cdnServer: string;
@@ -390,56 +390,6 @@ function normalizeClientVersionLabel(rawName: unknown): string {
     return s.replace(/^client_/i, '').trim();
 }
 
-function detectQqLocalSource(appDataDir: string): InternalDetectedSource | null {
-    const miniSrcRoot = path.join(appDataDir, 'QQEX', 'miniapp', 'temps', 'miniapp_src');
-    if (!fs.existsSync(miniSrcRoot)) return null;
-    let best: { source: InternalDetectedSource; mtimeMs: number } | null = null;
-    try {
-        for (const entry of fs.readdirSync(miniSrcRoot, { withFileTypes: true })) {
-            if (!entry.isDirectory() || !entry.name.startsWith('1112386029_')) continue;
-            const pkgDir = path.join(miniSrcRoot, entry.name);
-            const srcDir = path.join(pkgDir, 'src');
-            if (!fs.existsSync(srcDir)) continue;
-            const settingsName = fs.readdirSync(srcDir)
-                .filter((n: string) => /^settings(?:\.[^.]+)?\.json$/i.test(n))
-                .sort()[0];
-            if (!settingsName) continue;
-            try {
-                const settingsPath = path.join(srcDir, settingsName);
-                const settingsRaw = fs.readFileSync(settingsPath, 'utf8');
-                const parsedSettings = parseSettingsPayload(settingsRaw);
-                const mtimeMs = Math.round(fs.statSync(settingsPath).mtimeMs);
-                let clientVersion = '';
-                const projPath = path.join(pkgDir, 'project.config.json');
-                if (fs.existsSync(projPath)) {
-                    try {
-                        const proj = JSON.parse(fs.readFileSync(projPath, 'utf8'));
-                        clientVersion = normalizeClientVersionLabel(proj?.projectname);
-                    } catch {}
-                }
-                const label = clientVersion
-                    ? `QQ 官方缓存 (${clientVersion})`
-                    : `QQ 官方缓存 (${parsedSettings.bundleVers.mainscene})`;
-                const candidate: InternalDetectedSource = {
-                    id: 'qq',
-                    platform: 'qq',
-                    label,
-                    clientVersion,
-                    settingsFile: settingsName,
-                    detectedAtMs: mtimeMs,
-                    cdnServer: parsedSettings.server,
-                    bundleVers: parsedSettings.bundleVers,
-                    parsedSettings,
-                };
-                if (!best || mtimeMs > best.mtimeMs) {
-                    best = { source: candidate, mtimeMs };
-                }
-            } catch {}
-        }
-    } catch {}
-    return best ? best.source : null;
-}
-
 function detectWxLocalSource(appDataDir: string): InternalDetectedSource | null {
     const usersRoot = path.join(appDataDir, 'Tencent', 'xwechat', 'radium', 'users');
     if (!fs.existsSync(usersRoot)) return null;
@@ -503,8 +453,6 @@ function detectLocalOfficialSources(forceRefresh = false): {
     const appDataDir = String(process.env.APPDATA || '').trim();
     const found: InternalDetectedSource[] = [];
     if (appDataDir) {
-        const qq = detectQqLocalSource(appDataDir);
-        if (qq) found.push(qq);
         const wx = detectWxLocalSource(appDataDir);
         if (wx) found.push(wx);
     }
@@ -971,7 +919,7 @@ interface ImageTask {
 async function executeSyncJob(
     job: SyncJobSnapshot,
     sourceMeta: {
-        sourceId: 'qq' | 'wx' | 'settings';
+        sourceId: 'wx' | 'settings';
         sourceLabel: string;
         clientVersion: string;
         settings: ParsedGameSettings;
@@ -1366,12 +1314,12 @@ function startGameResourceSync(
     }
 
     const mode = String(options.sourceMode || 'auto').trim().toLowerCase();
-    if (!['auto', 'qq', 'wx', 'settings'].includes(mode)) {
+    if (!['auto', 'wx', 'settings'].includes(mode)) {
         throw createSyncError('INVALID_SOURCE_MODE', `不支持的同步来源模式: ${mode}`);
     }
 
-    const { sources } = detectLocalOfficialSources(mode === 'qq' || mode === 'wx' || mode === 'auto');
-    let sourceId: 'qq' | 'wx' | 'settings';
+    const { sources } = detectLocalOfficialSources(mode === 'wx' || mode === 'auto');
+    let sourceId: 'wx' | 'settings';
     let sourceLabel = '';
     let clientVersion = '';
     let settings: ParsedGameSettings;
@@ -1381,12 +1329,12 @@ function startGameResourceSync(
         sourceId = 'settings';
         sourceLabel = `手动导入清单 (mainscene@${settings.bundleVers.mainscene})`;
         clientVersion = settings.bundleVers.mainscene;
-    } else if (mode === 'qq' || mode === 'wx') {
-        const matched = sources.find(s => s.id === mode);
+    } else if (mode === 'wx') {
+        const matched = sources.find(s => s.id === 'wx');
         if (!matched) {
             throw createSyncError(
                 'LOCAL_SOURCE_NOT_FOUND',
-                `未检测到本机${mode === 'qq' ? ' QQ ' : '微信'}官方小游戏缓存，请先在客户端登录游戏或改用导入 settings.json`,
+                '未检测到本机微信官方小游戏缓存，请先在客户端登录游戏或改用导入 settings.json',
             );
         }
         sourceId = matched.id;
@@ -1408,7 +1356,7 @@ function startGameResourceSync(
         } else {
             throw createSyncError(
                 'NO_SYNC_SOURCE',
-                '未检测到本机 QQ/微信小游戏缓存，请先登录官方客户端或在下方导入 settings.json',
+                '未检测到本机微信小游戏缓存，请先登录官方客户端或在下方导入 settings.json',
             );
         }
     }

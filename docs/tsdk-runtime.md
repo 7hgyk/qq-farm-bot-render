@@ -1,6 +1,6 @@
 # TSDK Node.js 运行约定
 
-微信账号使用独立的 `tsdk-wx.wasm`（2026-12-01 第 89 版官方包中的 `v3.9.0.1796041765`，160,875 bytes，SHA-256 `a7bedecd9690d9e4b83a990976d462dd3be3e7312729ba7987942106c69527eb`）；下述 QQ 向量与宿主参数仅适用于 QQ。平台选择及已知 ACEVM 限制见 [微信连接诊断](wechat-connection.md)。实际加载的资源路径与哈希分别记录为 diagnostics 的 `wasmPath` 和 `wasmSha256`。
+机器人仅支持微信端，使用 `tsdk-wx.wasm`（2026-12-24 微信第 98 版官方包中的 `v3.9.0.1798014665`，161,013 bytes，SHA-256 `abcf078d50669831aaf327ec3aa8a581a5e2a053c813747fc5cc1a7a612afc1c`）。已知 ACEVM 限制见 [微信连接诊断](wechat-connection.md)。实际加载的资源路径与哈希分别记录为 diagnostics 的 `wasmPath` 和 `wasmSha256`。
 
 ## 版本与来源
 

@@ -3,9 +3,7 @@ import type { FriendInteractionItemDto, FriendInteractionResultDto } from '@/sto
 import { useIntervalFn } from '@vueuse/core'
 import { NButton } from 'naive-ui/es/button'
 import { NButtonGroup } from 'naive-ui/es/button-group'
-import { NCard } from 'naive-ui/es/card'
 import { NDropdown } from 'naive-ui/es/dropdown'
-import { NModal } from 'naive-ui/es/modal'
 import { NPagination } from 'naive-ui/es/pagination'
 import { NSpin } from 'naive-ui/es/spin'
 import { NTab } from 'naive-ui/es/tabs'
@@ -18,7 +16,6 @@ import LandCard from '@/components/LandCard.vue'
 import PageTabs from '@/components/PageTabs.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseInput from '@/components/ui/BaseInput.vue'
-import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useFriendStore } from '@/stores/friend'
@@ -51,18 +48,10 @@ const {
   interactionItemsError,
   interactionUsePending,
   interactionUseError,
-  knownFriendGids,
   knownFriendSettings,
   knownFriendSettingsLoading,
   knownFriendSettingsSaving,
 } = storeToRefs(friendStore)
-const isQqAccount = computed(() => {
-  const acc = currentAccount.value
-  if (!acc)
-    return false
-  const platform = String(acc.platform || 'qq').toLowerCase()
-  return platform === 'qq'
-})
 const currentAccountConnected = computed(() => {
   const accountId = String(currentAccountId.value || '')
   return !!accountId
@@ -75,68 +64,16 @@ const currentAccountRunning = computed(() => (
 const friendDataLoadScope = computed(() => (
   currentAccountRunning.value ? String(currentAccountId.value || '') : ''
 ))
-
-const knownFriendGidCount = computed(() => knownFriendGids.value.length)
-const knownFriendGidSet = computed(() => new Set(knownFriendGids.value.map(Number)))
-const friendGidSet = computed(() => new Set(friends.value.map(f => Number(f.gid))))
 const blacklistGidSet = computed(() => new Set(blacklist.value.map(item => Number(item.gid))))
-const showGidListModal = ref(false)
-const gidSearchKeyword = ref('')
 
-const filteredKnownFriendGids = computed(() => {
-  const keyword = gidSearchKeyword.value.trim().toLowerCase()
-  const list = knownFriendGids.value.map(gid => ({
-    gid: Number(gid),
-    synced: friendGidSet.value.has(Number(gid)),
-  }))
-  if (!keyword)
-    return list
-  return list.filter(item => String(item.gid).includes(keyword))
-})
-
-const syncedGidCount = computed(() => filteredKnownFriendGids.value.filter(item => item.synced).length)
-const unsyncedGidCount = computed(() => filteredKnownFriendGids.value.filter(item => !item.synced).length)
-const canRemoveUnsynced = computed(() => !loading.value && ['ready', 'partial'].includes(friendsListState.value))
 const friendListNotice = computed(() => {
   if (friendsListState.value === 'error')
-    return `好友详情读取失败：${friendsError.value}。已导入的 GID 和已有详情保留。`
+    return `好友详情读取失败：${friendsError.value}。已保留现有好友数据。`
   if (friendsListState.value === 'partial') {
-    return isQqAccount.value
-      ? '部分好友详情暂未返回。游戏漏回的好友会在 30 分钟后补查一次，仍未返回就暂停巡查。重新登录或手动刷新好友列表后再查。'
-      : '部分好友详情暂未返回，已保留现有名单。'
+    return '部分好友详情暂未返回，已保留现有名单。'
   }
   return ''
 })
-
-async function handleRemoveGidFromList(gid: number) {
-  if (!currentAccountId.value)
-    return
-  await friendStore.removeKnownFriendGid(currentAccountId.value, gid)
-}
-
-function handleRemoveUnsyncedGids() {
-  const accountId = currentAccountId.value
-  if (!accountId || !canRemoveUnsynced.value)
-    return
-  const unsyncedGids = filteredKnownFriendGids.value.filter(item => !item.synced).map(item => item.gid)
-  if (unsyncedGids.length === 0) {
-    toast.info('没有需要删除的未同步 GID')
-    return
-  }
-  confirmAction(`确定从已导入的名单移除这 ${unsyncedGids.length} 个未返回详情的 GID 吗？`, async () => {
-    if (accountId !== currentAccountId.value || !canRemoveUnsynced.value)
-      return
-    const remaining = unsyncedGids.filter(gid => !friendGidSet.value.has(gid))
-    const result = await friendStore.removeUnsyncedKnownFriendGids(accountId, remaining)
-    if (result.ok && result.removedCount > 0)
-      toast.success(`已删除 ${result.removedCount} 个未同步的 GID`)
-  })
-}
-
-function openGidListModal() {
-  gidSearchKeyword.value = ''
-  showGidListModal.value = true
-}
 
 const TABS = [
   { key: 'friends', label: '好友列表', icon: 'i-carbon-user-multiple' },
@@ -164,15 +101,11 @@ const confirmLoading = ref(false)
 const pendingAction = ref<(() => Promise<any>) | null>(null)
 const avatarErrorKeys = ref<Set<string>>(new Set())
 const searchKeyword = ref('')
-const localKnownFriendGidSyncCooldownSec = ref<number | string>('')
 const localFriendsListCacheTtlSec = ref<number | string>('')
 const settingsBusy = computed(() => !knownFriendSettings.value || knownFriendSettingsLoading.value || knownFriendSettingsSaving.value)
 const settingsChanged = computed(() => knownFriendSettings.value && (
-  localKnownFriendGidSyncCooldownSec.value !== knownFriendSettings.value.knownFriendGidSyncCooldownSec
-  || localFriendsListCacheTtlSec.value !== knownFriendSettings.value.friendsListCacheTtlSec
+  localFriendsListCacheTtlSec.value !== knownFriendSettings.value.friendsListCacheTtlSec
 ))
-const showBatchAddGidModal = ref(false)
-const batchGidInput = ref('')
 const interactFilter = ref('all')
 const interactFilters = [
   { key: 'all', label: '全部' },
@@ -504,9 +437,6 @@ watch(currentAccountId, () => {
   friendsLoadedAccount.value = ''
   blacklistLoadedAccount.value = ''
   interactRecordsLoadedAccount.value = ''
-  showGidListModal.value = false
-  showBatchAddGidModal.value = false
-  batchGidInput.value = ''
   friendStore.resetInteractionState()
   friendStore.resetFriendLandState()
 })
@@ -651,8 +581,6 @@ function friendMoreOptions(friend: any) {
   const options: any[] = [
     { key: 'blacklist', label: blocked ? '移出黑名单' : '加入黑名单' },
   ]
-  if (isQqAccount.value && knownFriendGidSet.value.has(Number(friend.gid)))
-    options.push({ key: 'unsync', label: '移出同步列表' })
   options.push(
     { type: 'divider', key: 'divider' },
     { key: 'delete', label: '删除好友', disabled: !currentAccountRunning.value, props: { style: 'color: var(--ui-danger)' } },
@@ -664,8 +592,6 @@ function handleFriendMore(key: string, friend: any) {
   const event = { stopPropagation() {} } as Event
   if (key === 'blacklist')
     handleToggleBlacklist(friend, event)
-  else if (key === 'unsync')
-    handleRemoveKnownFriendGid(friend, event)
   else if (key === 'delete')
     handleDeleteFriend(friend, event)
 }
@@ -810,46 +736,16 @@ function formatInteractTime(timestamp: number) {
   })
 }
 
-async function handleRemoveKnownFriendGid(friend: any, e: Event) {
-  e.stopPropagation()
-  const accountId = currentAccountId.value
-  if (!accountId)
-    return
-  const gid = Number(friend?.gid) || 0
-  const name = String(friend?.name || `GID ${gid}`).trim()
-  confirmAction(
-    `确定将 ${name} 移出同步列表吗？后续如果最近访客再次命中，这个 GID 仍可被自动同步回来。`,
-    async () => {
-      if (currentAccountId.value !== accountId || !await friendStore.removeKnownFriendGid(accountId, gid))
-        return
-      await refreshFriendsAfterKnownGidChange()
-      toast.success(`已移出同步列表: ${name}`)
-    },
-  )
-}
-
-async function refreshFriendsAfterKnownGidChange() {
-  if (!currentAccountId.value)
-    return
-  await friendStore.fetchFriends(currentAccountId.value, true)
-}
-
 async function handleSaveKnownFriendSettings() {
   const accountId = currentAccountId.value
   if (!accountId || settingsBusy.value || !settingsChanged.value)
     return
-  const cooldownSec = Number(localKnownFriendGidSyncCooldownSec.value)
   const cacheTtlSec = Number(localFriendsListCacheTtlSec.value)
-  if (!Number.isInteger(cooldownSec) || cooldownSec < 30 || cooldownSec > 86400) {
-    toast.error('访客检测入库冷却须填写 30 至 86400 的整数秒数')
-    return
-  }
   if (!Number.isInteger(cacheTtlSec) || cacheTtlSec < 10 || cacheTtlSec > 86400) {
     toast.error('好友列表缓存须填写 10 至 86400 的整数秒数')
     return
   }
   const saved = await friendStore.saveKnownFriendSettings(accountId, {
-    knownFriendGidSyncCooldownSec: cooldownSec,
     friendsListCacheTtlSec: cacheTtlSec,
   })
   if (saved && currentAccountId.value === accountId) {
@@ -859,7 +755,6 @@ async function handleSaveKnownFriendSettings() {
 }
 
 function resetSettingsDraft() {
-  localKnownFriendGidSyncCooldownSec.value = knownFriendSettings.value?.knownFriendGidSyncCooldownSec ?? ''
   localFriendsListCacheTtlSec.value = knownFriendSettings.value?.friendsListCacheTtlSec ?? ''
 }
 
@@ -868,44 +763,13 @@ async function refreshKnownFriendSettings(accountId: string) {
     resetSettingsDraft()
 }
 
-watch(() => isQqAccount.value ? currentAccountId.value : '', (accountId) => {
+watch(() => currentAccountId.value, (accountId) => {
   if (accountId)
     void refreshKnownFriendSettings(accountId)
 }, { immediate: true })
 
 watch(() => !!knownFriendSettings.value, resetSettingsDraft, { immediate: true })
 
-function parseBatchGids(input: string): number[] {
-  const text = String(input || '').trim()
-  if (!text)
-    return []
-  const gids: number[] = []
-  const parts = text.split(/[,，\s]+/).map(s => s.trim()).filter(Boolean)
-  for (const part of parts) {
-    const num = Number.parseInt(part, 10)
-    if (Number.isFinite(num) && num > 0 && !gids.includes(num)) {
-      gids.push(num)
-    }
-  }
-  return gids
-}
-
-async function handleBatchAddKnownFriendGids() {
-  if (!currentAccountId.value)
-    return
-  const gids = parseBatchGids(batchGidInput.value)
-  if (gids.length === 0) {
-    toast.error('请输入有效的 GID 列表')
-    return
-  }
-  const result = await friendStore.batchAddKnownFriendGids(currentAccountId.value, gids)
-  if (result.ok) {
-    batchGidInput.value = ''
-    showBatchAddGidModal.value = false
-    await refreshFriendsAfterKnownGidChange()
-    toast.success(`已批量添加 ${result.addedCount} 个 GID`)
-  }
-}
 </script>
 
 <template>
@@ -960,25 +824,17 @@ async function handleBatchAddKnownFriendGids() {
 
     <template v-else>
       <div v-if="activeTab === 'friends'" class="space-y-4">
-        <form v-if="currentAccountId && isQqAccount" class="mb-4 border farm-card border-amber-200 rounded-2xl bg-white p-4 shadow-md dark:border-amber-700/50 dark:bg-gray-800" @submit.prevent="handleSaveKnownFriendSettings">
+        <form v-if="currentAccountId" class="mb-4 border farm-card border-amber-200 rounded-2xl bg-white p-4 shadow-md dark:border-amber-700/50 dark:bg-gray-800" @submit.prevent="handleSaveKnownFriendSettings">
           <div class="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <div class="flex items-center gap-2">
                 <span class="i-carbon-list-checked text-lg text-amber-500" />
                 <h3 class="text-lg text-gray-700 font-semibold dark:text-gray-200">
-                  QQ 好友自动同步
+                  好友列表设置
                 </h3>
-                <NButton
-                  text
-                  type="primary"
-                  size="tiny"
-                  @click="openGidListModal"
-                >
-                  {{ knownFriendGidCount }} 个 GID
-                </NButton>
               </div>
               <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                系统会从最近访客补充 GID。游戏明确提示好友关系失效时，会从扫描名单移除该 GID。
+                控制微信好友列表的缓存时间，保存后对当前账号生效。
               </p>
             </div>
             <div class="flex shrink-0 gap-2">
@@ -1000,25 +856,10 @@ async function handleBatchAddKnownFriendGids() {
               >
                 保存设置
               </BaseButton>
-              <BaseButton
-                variant="secondary"
-                size="sm"
-                @click="showBatchAddGidModal = true"
-              >
-                批量新增 GID
-              </BaseButton>
             </div>
           </div>
 
           <div class="grid mt-4 gap-3 lg:grid-cols-2">
-            <BaseInput
-              v-model.number="localKnownFriendGidSyncCooldownSec"
-              type="number"
-              label="访客检测入库冷却（秒）"
-              :min="30"
-              :max="86400"
-              :disabled="settingsBusy"
-            />
             <BaseInput
               v-model.number="localFriendsListCacheTtlSec"
               type="number"
@@ -1411,87 +1252,9 @@ async function handleBatchAddKnownFriendGids() {
       @cancel="!confirmLoading && (showConfirm = false)"
     />
 
-    <NModal :show="showBatchAddGidModal" @update:show="showBatchAddGidModal = $event">
-      <NCard class="gid-entry-card" title="批量新增 GID" :bordered="false" closable @close="showBatchAddGidModal = false">
-        <p class="mb-3 mt-0 text-sm text-gray-500 dark:text-gray-400">
-          支持一行一个或用逗号、空格分隔，提交时自动去重。
-        </p>
-        <BaseTextarea
-          v-model="batchGidInput"
-          :rows="8"
-          placeholder="每行一个 GID，或用逗号、空格分隔"
-        />
-        <template #footer>
-          <div class="flex justify-end gap-2">
-            <BaseButton variant="secondary" @click="showBatchAddGidModal = false">
-              取消
-            </BaseButton>
-            <BaseButton
-              variant="primary"
-              :loading="knownFriendSettingsSaving"
-              :disabled="!batchGidInput.trim()"
-              @click="handleBatchAddKnownFriendGids"
-            >
-              确认添加
-            </BaseButton>
-          </div>
-        </template>
-      </NCard>
-    </NModal>
 
-    <NModal :show="showGidListModal" @update:show="showGidListModal = $event">
-      <NCard class="gid-list-card" title="已导入的 GID" :bordered="false" closable @close="showGidListModal = false">
-        <p class="mt-0 text-sm text-gray-500 dark:text-gray-400">
-          共 {{ knownFriendGidCount }} 个，已同步 {{ syncedGidCount }} 个，未同步 {{ unsyncedGidCount }} 个。
-        </p>
-        <div class="mb-4 flex gap-2">
-          <BaseInput v-model="gidSearchKeyword" placeholder="搜索 GID..." clearable class="flex-1" />
-          <BaseButton
-            variant="danger"
-            :loading="knownFriendSettingsSaving"
-            :disabled="!canRemoveUnsynced || unsyncedGidCount === 0"
-            @click="handleRemoveUnsyncedGids"
-          >
-            删除未同步（{{ unsyncedGidCount }}）
-          </BaseButton>
-        </div>
-        <div class="gid-list-scroll dialog-scroll">
-          <div v-if="filteredKnownFriendGids.length === 0" class="py-8 text-center text-gray-500 dark:text-gray-400">
-            暂无数据
-          </div>
-          <div v-else class="grid gap-2 lg:grid-cols-3 sm:grid-cols-2">
-            <div
-              v-for="item in filteredKnownFriendGids"
-              :key="item.gid"
-              class="flex items-center justify-between border rounded-lg p-2"
-              :class="item.synced
-                ? 'border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20'
-                : 'border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20'"
-            >
-              <div class="min-w-0">
-                <div class="truncate text-sm font-mono">
-                  {{ item.gid }}
-                </div>
-                <div class="text-xs" :class="item.synced ? 'text-green-600' : 'text-red-600'">
-                  {{ item.synced ? '已同步' : '未同步' }}
-                </div>
-              </div>
-              <NButton
-                quaternary
-                circle
-                type="error"
-                size="small"
-                :disabled="knownFriendSettingsSaving"
-                aria-label="删除 GID"
-                @click="handleRemoveGidFromList(item.gid)"
-              >
-                <span class="i-carbon-trash-can" />
-              </NButton>
-            </div>
-          </div>
-        </div>
-      </NCard>
-    </NModal>
+
+
   </div>
 </template>
 

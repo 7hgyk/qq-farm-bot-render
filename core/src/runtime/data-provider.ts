@@ -584,8 +584,7 @@ function createDataProvider(options: DataProviderOptions) {
                 const w = workers[accountId];
                 const accountName = String(acc.name || acc.nick || w?.status?.status?.name || accountId).trim();
                 const nick = String(acc.nick || w?.status?.status?.name || '').trim();
-                const normalizedPlatform = String(acc.platform || 'qq').trim().toLowerCase();
-                const platform = (normalizedPlatform === 'wx' || normalizedPlatform === 'wechat') ? 'wx' : 'qq';
+                const platform = 'wx';
                 const isOnline = Boolean(w && w.status?.connection?.connected && !w.stopping && !w.terminalHandled);
                 if (!isOnline) {
                     results.push({

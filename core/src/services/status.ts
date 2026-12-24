@@ -20,7 +20,7 @@ interface StatusData {
 }
 
 const statusData: StatusData = {
-    platform: 'qq',
+    platform: 'wx',
     name: '',
     level: 0,
     gold: 0,
@@ -102,7 +102,7 @@ function renderStatusBar(): void {
     const { platform, name, level, gold, exp } = statusData;
 
     // 构建状态行
-    const platformStr: string = platform === 'wx' ? `${MAGENTA}微信${RESET}` : `${CYAN}QQ${RESET}`;
+    const platformStr: string = `${MAGENTA}微信${RESET}`;
     const nameStr: string = name ? `${BOLD}${name}${RESET}` : '未登录';
     const levelStr: string = `${GREEN}Lv${level}${RESET}`;
     const goldStr: string = `${YELLOW}金币:${gold}${RESET}`;

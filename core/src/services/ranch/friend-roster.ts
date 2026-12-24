@@ -1,4 +1,4 @@
-import { extractReplyFriends, fetchAllFriendsForScene, fetchFriendsByGids, QQ_FRIEND_LIST_BATCH_SIZE } from '../friend/gid-manager';
+import { extractReplyFriends, fetchAllFriendsForScene } from '../friend/gid-manager';
 
 export interface RanchFriend {
     gid: number;
@@ -13,10 +13,9 @@ export interface RanchFriend {
     statusAtMs: number;
 }
 
-const { CONFIG } = require('../../config/config');
-const { getKnownFriendGids, getFriendsListCacheTtlSec } = require('../../models/store');
+const { getFriendsListCacheTtlSec } = require('../../models/store');
 const { getWs, getUserState } = require('../../utils/network');
-const { randomDelay, toNum } = require('../../utils/utils');
+const { toNum } = require('../../utils/utils');
 const { error } = require('./model');
 
 interface RosterScope {
@@ -49,11 +48,9 @@ export async function refreshRanchFriendStatus(friends: RanchFriend[], start: nu
     if (!friends.length) return [];
     if (getUserState().globalSceneId !== 2) throw error('RANCH_SCENE_REQUIRED', '刷新好友状态需要先进入牧场场景');
     const socket = getWs();
-    const qq = CONFIG.platform === 'qq';
-    const size = Math.min(friends.length, QQ_FRIEND_LIST_BATCH_SIZE);
-    const targets = qq ? Array.from({ length: size }, (_, index) => friends[(start + index) % friends.length]) : friends;
+    const targets = friends;
     const byGid = new Map(targets.map(friend => [friend.gid, friend]));
-    const rows = qq ? await fetchFriendsByGids([...byGid.keys()], 2) : extractReplyFriends(await fetchAllFriendsForScene(2));
+    const rows = extractReplyFriends(await fetchAllFriendsForScene(2));
     assertRanchSession(socket);
     const statusAtMs = Date.now();
     for (const row of rows) {
@@ -69,37 +66,28 @@ export async function getRanchFriendList(checkpoint?: (completedBatch: boolean) 
     if (state.globalSceneId !== 2) throw error('RANCH_SCENE_REQUIRED', '同步好友需要先进入牧场场景');
     const self = toNum(state.gid);
     const socket = getWs();
-    const gids: number[] = CONFIG.platform === 'qq' ? getKnownFriendGids().filter((gid: number) => gid !== self) : [];
-    const key = `${CONFIG.platform}:${self}:${gids.join(',')}`;
+    const key = `wx:${self}`;
     if (!fresh && cache && cache.socket === socket && cache.key === key && Date.now() < cache.expiresAt) return cache.friends;
     if (fresh || !sync || sync.socket !== socket || sync.key !== key) {
         sync = { socket, key, offset: 0, friends: new Map() };
     }
     const current = sync;
-    while (current.offset < Math.max(gids.length, 1)) {
-        checkpoint?.(false);
-        const batch = gids.slice(current.offset, current.offset + QQ_FRIEND_LIST_BATCH_SIZE);
-        const rows = batch.length
-            ? await fetchFriendsByGids(batch, 2)
-            : extractReplyFriends(await fetchAllFriendsForScene(2));
-        assertRanchSession(socket);
-        const requested = new Set(batch);
-        const statusAtMs = Date.now();
-        for (const friend of rows) {
-            const gid = toNum(friend.gid);
-            // GID 只是查询线索，以牧场回包中的状态确认名单资格。
-            if (gid <= 0 || gid === self || !friend.big_farm_status || (batch.length && !requested.has(gid))) continue;
-            current.friends.set(gid, {
-                gid,
-                name: friend.name.trim() || friend.remark.trim() || `GID:${gid}`,
-                avatarUrl: friend.avatar_url.trim(),
-                ...farmStatus(friend.big_farm_status, statusAtMs),
-            });
-        }
-        current.offset += Math.max(batch.length, 1);
-        checkpoint?.(true);
-        if (current.offset < gids.length) await randomDelay(500, 1000);
+    checkpoint?.(false);
+    const rows = extractReplyFriends(await fetchAllFriendsForScene(2));
+    assertRanchSession(socket);
+    const statusAtMs = Date.now();
+    for (const friend of rows) {
+        const gid = toNum(friend.gid);
+        if (gid <= 0 || gid === self || !friend.big_farm_status) continue;
+        current.friends.set(gid, {
+            gid,
+            name: friend.name.trim() || friend.remark.trim() || `GID:${gid}`,
+            avatarUrl: friend.avatar_url.trim(),
+            ...farmStatus(friend.big_farm_status, statusAtMs),
+        });
     }
+    current.offset = 1;
+    checkpoint?.(true);
     const friends = [...current.friends.values()].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN') || a.gid - b.gid);
     cache = { socket, key, friends, expiresAt: Date.now() + getFriendsListCacheTtlSec() * 1000 };
     sync = null;

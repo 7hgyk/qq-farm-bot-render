@@ -87,7 +87,6 @@ function mallAvailability(goods: any, limit: any, slotType: number): { status: s
     }
     // Normal unrestricted products omit field 8 in live replies. The official
     // client uses restriction presence/type to distinguish unlimited purchases.
-    // SVIP still requires its own availability flag and membership check.
     if (goods?.is_available !== true && !(slotType === 1 && !limit)) {
         return { status: 'unavailable', reason: '商品当前不可购买' };
     }
@@ -133,12 +132,6 @@ function mallGoodsDto(goods: any, balances: Record<string, number>, slotType: nu
 async function getMallCatalog(slotTypeInput: unknown = 1, subSlotTypeInput: unknown = 0): Promise<any> {
     const slotType = boundedInteger(slotTypeInput, 1, 1, 100);
     const subSlotType = boundedInteger(subSlotTypeInput, 0, 0, 100);
-    let membership: any = null;
-    if (slotType === 4) {
-        const vip = require('./qqvip');
-        const status = await vip.getQQVipRewardsStatus();
-        membership = { isSvip: status.is_qq_vip === true, remainingDays: toNum(status.remaining_days) };
-    }
     const reply = await mallService.getMallListBySlotType(slotType, subSlotType);
     const goods = Array.isArray(reply?.goods_list) ? reply.goods_list : [];
     const currencyIds = goods.map((entry: any) => Math.max(0, toNum(entry?.price?.id))).filter(Boolean);
@@ -146,16 +139,10 @@ async function getMallCatalog(slotTypeInput: unknown = 1, subSlotTypeInput: unkn
     return {
         slotType,
         subSlotType,
-        membership,
         serverTime: getServerTimeSec() * 1000,
         refreshCountdown: Math.max(0, toNum(reply?.refresh_countdown)),
         currencies: Array.from(new Set(currencyIds), id => ({ ...itemDto({ id, count: balances[String(id)] || 0 }), balanceKnown: Object.hasOwn(balances, String(id)) })),
-        goods: goods.map((entry: any) => {
-            const product = mallGoodsDto(entry, balances, slotType);
-            return membership && !membership.isSvip
-                ? { ...product, available: false, purchasable: false, purchaseStatus: 'svip_required', unavailableReason: '需要 SVIP 会员身份' }
-                : product;
-        }),
+        goods: goods.map((entry: any) => mallGoodsDto(entry, balances, slotType)),
     };
 }
 
@@ -211,7 +198,7 @@ async function purchaseMallProduct(goodsIdInput: unknown, countInput: unknown, s
     });
 }
 
-// ShopService 4 is the official 道具 tab; MallService slot 4 is SVIP.
+// ShopService 4 is the official 道具 tab.
 const PROPS_SHOP_ID = 4;
 
 async function getPropsShop(): Promise<any> {

@@ -155,7 +155,7 @@ function createWorkerManager(options: WorkerManagerOptions) {
             config: {
                 code: sessionId ? undefined : account.code,
                 accountId: String(account.id), accountKey: accountSessionKey(account), sessionId,
-                platform: account.platform,
+                platform: 'wx',
                 systemTimeZone: initialConfigSnapshot.systemTimeZone,
                 systemServerUrl: initialConfigSnapshot.systemServerUrl,
                 systemClientVersion: initialConfigSnapshot.systemClientVersion,

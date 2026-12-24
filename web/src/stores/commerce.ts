@@ -33,14 +33,13 @@ export interface MallGoodsDto {
   discountEndTime: number
   available: boolean
   purchasable: boolean
-  purchaseStatus?: 'available' | 'sold_out' | 'owned' | 'ad_required' | 'share_required' | 'svip_required' | 'unavailable'
+  purchaseStatus?: 'available' | 'sold_out' | 'owned' | 'ad_required' | 'share_required' | 'unavailable'
   unavailableReason?: string
   description?: string
 }
 
 export interface MallCatalogDto {
   shopId?: number
-  membership?: { isSvip: boolean, remainingDays: number } | null
   slotType: number
   subSlotType: number
   serverTime: number

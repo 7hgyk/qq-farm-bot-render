@@ -2,21 +2,13 @@
  * 好友 API 底层操作 (protobuf 发送/接收)
  */
 
-const { CONFIG } = require('../../config/config');
 const { sendMsgAsync, getUserState, networkEvents, GatewayError } = require('../../utils/network');
 const { types } = require('../../utils/proto');
-const { toLong, toNum, log, logWarn, sleep, randomDelay } = require('../../utils/utils');
+const { toLong, toNum, log, sleep, randomDelay } = require('../../utils/utils');
 const { getFarmingSkillGiftCount } = require('../dog-skill-gifts');
 const { recordFriendDogFromEnterReply } = require('./pet-cache');
 const {
-    syncKnownFriendGidsFromRecentVisitors,
-    fetchQqFriendsByKnownGids,
-    syncKnownFriendGidsFromFriends,
-    getEffectiveKnownQqFriendGids,
     isInvalidFriendAccessError,
-    fetchQqFriendsByLegacyMethod,
-    dedupeFriendsByGid,
-    buildFriendReply,
 } = require('./gid-manager');
 
 // 延迟引用 scheduler 模块，避免循环依赖
@@ -26,40 +18,11 @@ function schedulerRef(): any {
     return _scheduler;
 }
 
-let allFriendsRequests: Partial<Record<'low' | 'normal' | 'sync', Promise<any>>> = {};
+let allFriendsRequests: Partial<Record<'low' | 'normal', Promise<any>>> = {};
 networkEvents.on('disconnected', () => { allFriendsRequests = {}; });
 
 // ============ 好友 API ============
-async function fetchAllFriends(forceSync: boolean, priority: 'low' | 'normal'): Promise<any> {
-    const isQQ: boolean = CONFIG.platform === 'qq';
-    if (isQQ) {
-        await syncKnownFriendGidsFromRecentVisitors(forceSync, priority);
-        const { friends, partial } = await fetchQqFriendsByKnownGids(priority, forceSync);
-        if (friends.length || partial) {
-            return { ...buildFriendReply(friends), partial };
-        }
-
-        try {
-            const legacyFriends: any[] = dedupeFriendsByGid(await fetchQqFriendsByLegacyMethod(priority));
-            if (legacyFriends.length > 0) {
-                syncKnownFriendGidsFromFriends(legacyFriends);
-            } else if (getEffectiveKnownQqFriendGids().length === 0) {
-                logWarn('好友', 'QQ 好友列表为空；若近期接口已切到 GetGameFriends，请先在好友页维护已知好友 GID 列表', {
-                    module: 'friend',
-                    event: '好友列表接口',
-                    result: 'empty',
-                });
-            }
-            return buildFriendReply(legacyFriends);
-        } catch (e: any) {
-            if (getEffectiveKnownQqFriendGids().length === 0) {
-                if (e?.name === 'GatewayError' || typeof e?.errorMessage === 'string') throw e;
-                throw new Error(`QQ 好友列表获取失败，请先在好友页维护已知好友 GID 列表。${e.message}`);
-            }
-            throw e;
-        }
-    }
-
+async function fetchAllFriends(_forceSync: boolean, priority: 'low' | 'normal'): Promise<any> {
     const body: Uint8Array = types.GetAllFriendsRequest.encode(types.GetAllFriendsRequest.create({ global_scene_id: 1 })).finish();
     const { body: replyBody } = await sendMsgAsync('gamepb.friendpb.FriendService', 'GetAll', body, { priority });
     return types.GetAllFriendsReply.decode(replyBody);
@@ -69,14 +32,12 @@ export async function getAllFriends(forceSync: boolean = false, priority: 'low' 
     // 同优先级好友列表请求合并，避免页面刷新、巡田和后台同步同时重复拉取。
     // 低优先级请求不会阻塞普通请求；反过来低优先级可以复用正在执行的普通请求。
     const requests = allFriendsRequests;
-    const key = forceSync && CONFIG.platform === 'qq' ? 'sync' : priority;
-    if (requests.sync) return requests.sync;
+    const key = priority;
     if (key === 'low' && requests.normal) return requests.normal;
     const current = requests[key];
     if (current) return current;
 
     const request = (async () => {
-        if (key === 'sync') await Promise.allSettled(Object.values(requests));
         if (requests !== allFriendsRequests) throw new Error('好友读取中断，账号已断开连接');
         const reply = await fetchAllFriends(forceSync, priority);
         if (requests !== allFriendsRequests) throw new Error('好友读取中断，账号已断开连接');
@@ -347,4 +308,3 @@ export async function putSocialItem(friendGid: number, landId: number, itemId: n
     const { body: replyBody } = await sendMsgAsync('gamepb.plantpb.PlantService', 'PutSocialItem', body);
     return types.PutSocialItemReply.decode(replyBody);
 }
-

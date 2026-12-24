@@ -9,23 +9,18 @@ const { loadProto, types } = require('../dist/utils/proto');
 const { getClientVersion } = require('../dist/utils/client-profile');
 const { sanitizeMeta } = require('../dist/services/logger');
 
-test('QQ and WeChat versions can be configured independently', () => {
+test('WeChat version uses the dedicated wx override', () => {
     const saved = { platform: CONFIG.platform, clientVersion: CONFIG.clientVersion, wxClientVersion: CONFIG.wxClientVersion };
     try {
         CONFIG.clientVersion = '';
         CONFIG.wxClientVersion = '';
         assert.equal(DEFAULT_WX_CLIENT_VERSION, '1.18.3.27_20261223');
-        for (const platform of ['qq', 'wx', 'wechat']) {
-            CONFIG.platform = platform;
-            assert.equal(getClientVersion(), platform === 'qq' ? DEFAULT_CLIENT_VERSION : DEFAULT_WX_CLIENT_VERSION);
-        }
-        CONFIG.clientVersion = 'custom-version';
-        CONFIG.platform = 'wx';
+        assert.equal(getClientVersion(), DEFAULT_WX_CLIENT_VERSION);
+        CONFIG.clientVersion = 'legacy-custom';
+        CONFIG.platform = 'qq';
         assert.equal(getClientVersion(), DEFAULT_WX_CLIENT_VERSION);
         CONFIG.wxClientVersion = 'wx-custom';
         assert.equal(getClientVersion(), 'wx-custom');
-        CONFIG.platform = 'qq';
-        assert.equal(getClientVersion(), 'custom-version');
     } finally {
         Object.assign(CONFIG, saved);
     }
@@ -37,11 +32,11 @@ test('decoded WeChat login uses configured device fields and does not invent a l
     const saved = { platform: CONFIG.platform, clientVersion: CONFIG.clientVersion, deviceInfo: CONFIG.deviceInfo };
     try {
         CONFIG.platform = 'wx';
-        CONFIG.clientVersion = DEFAULT_CLIENT_VERSION;
+        CONFIG.wxClientVersion = DEFAULT_WX_CLIENT_VERSION;
         CONFIG.deviceInfo = { sysSoftware: 'Windows test', network: 'wifi', memory: '8192', deviceId: 'test-device' };
         const decode = () => types.PlayerLoginRequest.toObject(types.PlayerLoginRequest.decode(buildLoginBody()), { longs: String });
         const wx = decode();
-        assert.deepEqual(wx.device_info, { client_version: DEFAULT_CLIENT_VERSION, sys_software: 'Windows test', network: 'wifi', memory: '8192', device_id: 'test-device' });
+        assert.deepEqual(wx.device_info, { client_version: DEFAULT_WX_CLIENT_VERSION, sys_software: 'Windows test', network: 'wifi', memory: '8192', device_id: 'test-device' });
         assert.equal(wx.share_key, '');
         assert.equal(wx.game_scene_id, 1);
         assert.deepEqual(Object.keys(wx.report_data).sort(), ['minigame_channel', 'minigame_platid']);
@@ -50,11 +45,6 @@ test('decoded WeChat login uses configured device fields and does not invent a l
         assert.equal(Object.hasOwn(wx, 'scene_id'), false);
         CONFIG.deviceInfo.memory = 'invalid';
         assert.equal(Object.hasOwn(decode().device_info, 'memory'), false);
-        CONFIG.platform = 'qq';
-        const qq = types.PlayerLoginRequest.toObject(types.PlayerLoginRequest.decode(buildLoginBody()), { longs: String });
-        assert.equal(qq.device_info.client_version, DEFAULT_CLIENT_VERSION);
-        assert.equal(qq.report_data.minigame_channel, 'other-qq');
-        assert.equal(Object.hasOwn(qq.device_info, 'device_id'), false);
     } finally {
         Object.assign(CONFIG, saved);
     }

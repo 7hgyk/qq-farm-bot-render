@@ -280,7 +280,7 @@ function getStats(statusData: any, userState: any, connected: boolean, limits: a
             coupon: Number.isFinite(Number(userObj.coupon)) ? Number(userObj.coupon) : 0,
             goldBean: currentGoldBean,
             exp: currentExp,
-            platform: statusObj.platform || userObj.platform || 'qq',
+            platform: 'wx',
             avatarUrl: String(userObj.avatarUrl || statusObj.avatarUrl || '').trim(),
         },
         uptime: process.uptime(),

@@ -31,10 +31,9 @@ function readReleaseIpcVersion(dir) {
 function readReleaseVersions(dir) {
     if (!dir || !fs.existsSync(path.join(dir, 'client.js'))) return null;
     const config = readOptionalText(path.join(dir, 'dist/config/config.js'));
-    const qq = /\bDEFAULT_CLIENT_VERSION\s*=\s*['"]([^'"]+)['"]/.exec(config)?.[1];
     const wx = /\bDEFAULT_WX_CLIENT_VERSION\s*=\s*['"]([^'"]+)['"]/.exec(config)?.[1];
     const ipc = readReleaseIpcVersion(dir);
-    return qq && wx && ipc ? { qq, wx, ipc } : null;
+    return wx && ipc ? { wx, ipc } : null;
 }
 
 function compareReleaseVersions(target, current, hostIpcVersion = current?.ipc) {
@@ -43,7 +42,6 @@ function compareReleaseVersions(target, current, hostIpcVersion = current?.ipc) 
         return { compatible: false, outdated: false, reasons: [reason] };
     }
     const reasons = [];
-    if (target.qq !== current.qq) reasons.push(`QQ 客户端版本不同（${target.qq} ≠ ${current.qq}）`);
     if (target.wx !== current.wx) reasons.push(`微信客户端版本不同（${target.wx} ≠ ${current.wx}）`);
     if (target.ipc !== hostIpcVersion) reasons.push('游戏连接服务协议版本不兼容');
     return { compatible: reasons.length === 0, outdated: reasons.length > 0, reasons };

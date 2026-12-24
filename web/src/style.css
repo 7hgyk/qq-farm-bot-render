@@ -759,7 +759,7 @@ select:focus-visible {
     linear-gradient(180deg, var(--theme-grass-light, #6dbf5b) 0%, var(--theme-grass, #4a8c3f) 100%);
 }
 
-/* Cartoon animations — QQ农场风格弹性动画 */
+/* Cartoon animations — 农场风格弹性动画 */
 @keyframes cartoon-bounce {
   0%,
   100% {

@@ -11,7 +11,6 @@ const GIFT_ICONS: Record<string, string> = {
   email_rewards: 'i-carbon-email',
   mall_free_gifts: 'i-carbon-shopping-bag',
   daily_share: 'i-carbon-share',
-  vip_daily_gift: 'i-carbon-star',
   month_card_gift: 'i-carbon-calendar',
 }
 
@@ -59,10 +58,6 @@ function getGiftStatusText(gift: any) {
     return '今日无可领福利'
   if (gift.key === 'daily_share' && gift.mode === 'check_only')
     return '仅检测/待人工确认'
-  if (gift.key === 'vip_daily_gift' && (gift.isVip === false || (gift.isVip == null && gift.hasGift === false)))
-    return '未开通'
-  if (gift.key === 'vip_daily_gift' && gift.isVip === true && gift.hasGift === false)
-    return '暂无礼包'
   if (gift.key === 'month_card_gift' && gift.hasCard === false)
     return '未开通'
   if (gift.doneToday)
@@ -100,10 +95,6 @@ function formatGiftSubText(gift: any) {
       return `检测失败，待下次重试${timeText}`
     return '尚未检测'
   }
-  if (gift.key === 'vip_daily_gift' && (gift.isVip === false || (gift.isVip == null && gift.hasGift === false)))
-    return '未开通QQ会员或无每日礼包'
-  if (gift.key === 'vip_daily_gift' && gift.isVip === true && gift.hasGift === false)
-    return '已开通会员，当前没有可领取礼包'
   if (gift.key === 'month_card_gift' && gift.hasCard === false)
     return '未购买月卡或已过期'
   const ts = Number(gift.lastAt || 0)

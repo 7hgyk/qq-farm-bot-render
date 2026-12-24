@@ -7,8 +7,8 @@ import BaseTextarea from '@/components/ui/BaseTextarea.vue'
 import { useToastStore } from '@/stores/toast'
 
 interface DetectedSource {
-  id: 'qq' | 'wx'
-  platform: 'qq' | 'wx'
+  id: 'wx'
+  platform: 'wx'
   label: string
   clientVersion: string
   packageVersion?: string
@@ -90,7 +90,7 @@ const resetting = ref(false)
 const confirmResetOpen = ref(false)
 const actionError = ref('')
 const status = ref<GameResourceSyncStatus | null>(null)
-const selectedSource = ref<'qq' | 'wx' | 'settings'>('settings')
+const selectedSource = ref<'wx' | 'settings'>('settings')
 const sourceTouched = ref(false)
 const settingsText = ref('')
 const loadedFileName = ref('')
@@ -99,9 +99,6 @@ const fileInputRef = ref<HTMLInputElement | null>(null)
 const dragOver = ref(false)
 const pasteOpen = ref(false)
 
-/** QQ Windows 客户端缓存小游戏包的目录；资源管理器地址栏可直接打开含 %APPDATA% 的路径。 */
-const QQ_SETTINGS_DIR = '%APPDATA%\\QQEX\\miniapp\\temps\\miniapp_src'
-const QQ_SETTINGS_HINT = `${QQ_SETTINGS_DIR}\\1112386029_…\\src\\settings.*.json`
 
 let active = true
 let pollTimer: ReturnType<typeof setTimeout> | null = null
@@ -183,7 +180,7 @@ async function handleScanLocalSources() {
     if (count > 0)
       toast.success(`已检测到 ${count} 个官方客户端缓存`)
     else
-      toast.info('未检测到本机 QQ/微信官方缓存，可导入 settings.json')
+      toast.info('未检测到本机微信官方缓存，可导入 settings.json')
   }
   catch (e: any) {
     actionError.value = getApiErrorMessage(e, '扫描本机缓存失败')
@@ -193,7 +190,7 @@ async function handleScanLocalSources() {
   }
 }
 
-function selectSourceMode(mode: 'qq' | 'wx' | 'settings') {
+function selectSourceMode(mode: 'wx' | 'settings') {
   sourceTouched.value = true
   selectedSource.value = mode
   actionError.value = ''
@@ -239,32 +236,6 @@ async function handleDrop(event: DragEvent) {
 function clearLoadedSettings() {
   settingsText.value = ''
   loadedFileName.value = ''
-}
-
-async function copyQqSettingsDir() {
-  const text = QQ_SETTINGS_DIR
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-    }
-    else {
-      const area = document.createElement('textarea')
-      area.value = text
-      area.setAttribute('readonly', '')
-      area.style.position = 'fixed'
-      area.style.opacity = '0'
-      document.body.appendChild(area)
-      area.select()
-      const copied = document.execCommand('copy')
-      document.body.removeChild(area)
-      if (!copied)
-        throw new Error('copy failed')
-    }
-    toast.success('已复制目录，可粘贴到资源管理器地址栏打开')
-  }
-  catch {
-    toast.warning(`复制失败，请手动复制：${text}`)
-  }
 }
 
 const parsedPreview = computed(() => {
@@ -525,14 +496,6 @@ onBeforeUnmount(() => {
         <BaseButton v-if="settingsText.trim()" size="sm" variant="text" :disabled="isBusy" @click="clearLoadedSettings">
           清除
         </BaseButton>
-      </div>
-
-      <div class="sync-locate">
-        <span>在装有 QQ 的 Windows 电脑上，文件位于</span>
-        <code>{{ QQ_SETTINGS_HINT }}</code>
-        <button type="button" class="sync-link" @click="copyQqSettingsDir">
-          复制目录
-        </button>
       </div>
 
       <button type="button" class="sync-link sync-paste-toggle" :aria-expanded="pasteOpen" @click="pasteOpen = !pasteOpen">

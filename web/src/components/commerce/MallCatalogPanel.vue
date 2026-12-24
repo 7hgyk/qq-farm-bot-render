@@ -15,7 +15,7 @@ import { getMallLimitLabel, getMallPurchaseAction } from '@/utils/mall-purchase'
 
 type FilterKey = 'all' | 'free' | 'discount' | 'fertilizer' | 'pet' | 'activity'
 
-const { slotType, propsShop = false } = defineProps<{ slotType: 1 | 4 | 5, propsShop?: boolean }>()
+const { slotType, propsShop = false } = defineProps<{ slotType: 1 | 5, propsShop?: boolean }>()
 
 const accountStore = useAccountStore()
 const commerceStore = useCommerceStore()
@@ -64,7 +64,7 @@ const filteredGoods = computed(() => {
     if (filter.value === 'activity')
       return goods.isDiscounted || goods.rewards.some(item => ACTIVITY_ITEM_IDS.has(Number(item.id)))
     return true
-  }).map(goods => ({ ...goods, action: getMallPurchaseAction(goods, slotType === 4 ? mall.value?.membership : null) }))
+  }).map(goods => ({ ...goods, action: getMallPurchaseAction(goods) }))
 })
 
 function formatDuration(seconds: number) {
@@ -83,11 +83,6 @@ const shopStatus = computed(() => {
     return ''
   if (propsShop)
     return ''
-  if (slotType === 4 && mall.value.membership) {
-    return mall.value.membership.isSvip
-      ? `SVIP 生效中 · 剩余 ${mall.value.membership.remainingDays} 天`
-      : '当前账号不是 SVIP，可浏览专属商品'
-  }
   const refreshAt = mall.value.serverTime + mall.value.refreshCountdown * 1000
   const seconds = Math.max(0, Math.floor((refreshAt - clock.value) / 1000))
   return `${formatDuration(seconds)}后刷新`
@@ -127,7 +122,7 @@ function load() {
 }
 
 function choose(goods: MallGoodsDto) {
-  if (getMallPurchaseAction(goods, slotType === 4 ? mall.value?.membership : null).enabled)
+  if (getMallPurchaseAction(goods).enabled)
     selected.value = goods
 }
 
@@ -172,7 +167,7 @@ onUnmounted(() => {
   <div class="mall-catalog">
     <CommerceShopBar
       :status="shopStatus"
-      :status-tone="slotType === 4 && mall?.membership?.isSvip ? 'violet' : 'muted'"
+      :status-tone="'muted'"
       :currencies="currencies"
       :loading="mallLoading"
       :disabled="!currentAccountId"
