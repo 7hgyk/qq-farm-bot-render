@@ -2,7 +2,7 @@
 
 神秘商人样本复核于 2026-08-14；商城字段与购买条件已按 2026-09-24 官方客户端和完整回包重新核对。抓包目录由解码脚本参数传入。网关外层统一是
 `gatepb.Message`：`meta` 描述 service/method，`body` 是业务 protobuf。客户端
-请求 body 使用 `core/src/utils/tsdk.wasm` 的 TSDK `ba` 变换，服务端响应在抓包中
+请求 body 使用 `core/src/utils/tsdk-wx.wasm` 的 TSDK `ba` 变换，服务端响应在抓包中
 已经是明文 protobuf；不要对响应再次调用 TSDK 解密。
 
 ## 神秘商人
