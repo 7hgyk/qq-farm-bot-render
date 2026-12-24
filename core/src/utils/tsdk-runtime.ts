@@ -10,10 +10,10 @@ const { CONFIG } = require('../config/config');
 const { ensureDataDir, getResourcePath } = require('../config/runtime-paths');
 const { log, logWarn } = require('./utils');
 
-// 仅支持微信端：微信第 98 版包内的 tsdk.wasm（客户端 1.18.3.27）。
+// 仅支持微信端：微信第 99 版包内的 tsdk.wasm（客户端 1.18.3.29）。
 // 版本号和 wasm 二进制必须成对替换。
-const TSDK_VERSION = 'v3.9.0.1798014665';
-const TSDK_SHA256 = 'abcf078d50669831aaf327ec3aa8a581a5e2a053c813747fc5cc1a7a612afc1c';
+const TSDK_VERSION = 'v3.9.0.1798110183';
+const TSDK_SHA256 = '1e4294c22c8944ac2adf245acfc73636caa36d4edf463b0f92def736989c4aa6';
 const TSDK_BUILDS = Object.freeze({
     wx: { file: 'tsdk-wx.wasm', version: TSDK_VERSION, sha256: TSDK_SHA256 },
 });

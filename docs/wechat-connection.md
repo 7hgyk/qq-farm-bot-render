@@ -1,11 +1,11 @@
 # 微信连接与掉线诊断
 
-## 当前状态（2026-12-24）
+## 当前状态（2026-12-25）
 
 机器人只支持微信端，平台固定为 `wx`。QQ 平台、QQ 登录、QQ TSDK、QQ 会员/SVIP、QQ 好友 GID 同步和 QQ 本地资源缓存均已移除。
 
-- 客户端版本：`1.18.3.27_20261223`（微信第 98 版小游戏包）。
-- TSDK：`v3.9.0.1798014665`，`core/src/utils/tsdk-wx.wasm`，161,013 bytes，SHA-256 `abcf078d50669831aaf327ec3aa8a581a5e2a053c813747fc5cc1a7a612afc1c`。
+- 客户端版本：`1.18.3.29_20261223`（微信第 99 版小游戏包）。
+- TSDK：`v3.9.0.1798110183`，`core/src/utils/tsdk-wx.wasm`，160,949 bytes，SHA-256 `1e4294c22c8944ac2adf245acfc73636caa36d4edf463b0f92def736989c4aa6`。
 - 小程序 App ID：`wx5306c5978fdb76e4`。
 - 登录版本读取 `CONFIG.wxClientVersion`；旧 `clientVersion` 字段仅作兼容保留，不参与微信连接版本选择。
 - 系统设置中不再提供平台选择和 QQ 客户端版本输入；旧 QQ 账号会从账号列表过滤。
@@ -25,6 +25,8 @@
 ## 设备与登录字段
 
 微信登录从设备配置读取 `network`、`memory` 和 `device_id`，设备平台文本按微信格式转小写。没有启动上下文时不套用某个入口的 `scene_id`，也不硬编码设备内存或标识。
+
+UA 中的 `NetType/VPN:...` 会在配置加载和保存时统一规范为 `NetType/WIFI`，避免把代理/VPN 状态带入请求。
 
 ## 诊断字段
 

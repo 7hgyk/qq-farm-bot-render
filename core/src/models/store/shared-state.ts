@@ -3,7 +3,7 @@ import { normalizeNotificationTypes } from '../../config/notification-types';
 import { PUSHOO_CHANNELS } from '../../config/push-channels';
 export {};
 
-const { DEFAULT_TIME_ZONE, normalizeTimeZone, resolveClientVersion } = require('../../config/config');
+const { DEFAULT_TIME_ZONE, normalizeTimeZone, normalizeUserAgent, resolveClientVersion } = require('../../config/config');
 const { getDataFile, ensureDataDir } = require('../../config/runtime-paths');
 const { createConfigStorage } = require('./config-storage');
 const { storageError } = require('../../services/json-db');
@@ -676,7 +676,7 @@ function loadGlobalConfig(): void {
                         network: String(srcDevice.network || 'wifi').trim(),
                         memory: String(srcDevice.memory || '16384').trim(),
                         deviceId: String(srcDevice.deviceId || 'DESKTOP-PC<WPC>').trim(),
-                        userAgent: String(srcDevice.userAgent || '').trim(),
+                        userAgent: normalizeUserAgent(srcDevice.userAgent || ''),
                     },
                 };
                 systemConfigMigrated = savedTopVersion !== deviceClientVersion

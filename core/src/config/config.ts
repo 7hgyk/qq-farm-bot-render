@@ -44,15 +44,16 @@ interface RuntimeConfig extends SystemConfig {
 // ============ 设备预设 ============
 
 // clientVersion 由 CONFIG.clientVersion 动态获取，不写死在预设中
-// 2026-12-24：客户端版本 1.18.3.27_20261223；微信第 98 版包（含 TSDK v3.9.0.1798014665）已确认。
-const DEFAULT_CLIENT_VERSION = '1.18.3.27_20261223';
-const DEFAULT_CLIENT_VERSION_UPDATED_AT = 1798014665000;
-const DEFAULT_WX_CLIENT_VERSION = '1.18.3.27_20261223';
-const DEFAULT_WX_CLIENT_VERSION_UPDATED_AT = 1798014665000;
+// 2026-12-25：客户端版本 1.18.3.29_20261223；微信第 99 版包（含 TSDK v3.9.0.1798110183）已确认。
+const DEFAULT_CLIENT_VERSION = '1.18.3.29_20261223';
+const DEFAULT_CLIENT_VERSION_UPDATED_AT = 1798110183000;
+const DEFAULT_WX_CLIENT_VERSION = '1.18.3.29_20261223';
+const DEFAULT_WX_CLIENT_VERSION_UPDATED_AT = 1798110183000;
 const DEFAULT_TIME_ZONE = 'Asia/Shanghai';
 
 /** 曾作为内置默认版本发布过的版本号，升级默认值时不能被旧配置时间戳挡住。 */
 const LEGACY_DEFAULT_CLIENT_VERSIONS: readonly string[] = [
+    '1.18.3.27_20261223',
     '1.18.2.24_20261218',
     '1.18.2.25_20261218',
     '1.18.1.20_20261210',
@@ -163,7 +164,7 @@ const DEVICE_PRESETS: DevicePreset[] = [
             network: 'wifi',
             memory: '8192',
             deviceId: '23116PN5BC',
-            userAgent: 'Mozilla/5.0 (Linux; Android 17; 23116PN5BC Build/CP2A.260605.016; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/157.0.8103.52 Mobile Safari/537.36 MMWEBID/422 MicroMessenger/8.0.79.3183(0x28004F43) WeChat/arm64 Weixin GPVersion/1 NetType/WIFI Language/zh_CN ABI/arm64 MiniProgramEnv/android',
+            userAgent: 'Mozilla/5.0 (Linux; Android 17; 23116PN5BC Build/CP2A.260605.016; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36 MMWEBID/422 MicroMessenger/8.0.72.3085(0x28004845) WeChat/arm64 Weixin GPVersion/1 NetType/WIFI Language/en ABI/arm64 MiniProgramEnv/android',
         },
     },
     {
@@ -231,6 +232,12 @@ const CONFIG: RuntimeConfig = {
     adminPassword: process.env.ADMIN_PASSWORD,
 };
 
+
+/** 微信小程序 UA 的网络标识统一使用 Wi-Fi，避免把代理/VPN 状态带入请求。 */
+function normalizeUserAgent(value: unknown): string {
+    return String(value || '').trim().replace(/NetType\/VPN(?::\S*)?/gi, 'NetType/WIFI');
+}
+
 function normalizeDeviceInfo(input: any): DeviceInfo {
     const src = (input && typeof input === 'object') ? input : {};
     return {
@@ -240,7 +247,7 @@ function normalizeDeviceInfo(input: any): DeviceInfo {
         network: String(src.network || DEFAULT_DEVICE_INFO.network).trim(),
         memory: String(src.memory || DEFAULT_DEVICE_INFO.memory).trim(),
         deviceId: String(src.deviceId || DEFAULT_DEVICE_INFO.deviceId).trim(),
-        userAgent: String(src.userAgent || DEFAULT_DEVICE_INFO.userAgent).trim(),
+        userAgent: normalizeUserAgent(src.userAgent || DEFAULT_DEVICE_INFO.userAgent),
     };
 }
 
@@ -345,6 +352,7 @@ module.exports = {
     getDevicePresets,
     getTimeZoneOptions,
     normalizeTimeZone,
+    normalizeUserAgent,
     resolveClientVersion,
     resolveClientVersionUpdatedAt,
     DEVICE_PRESETS,

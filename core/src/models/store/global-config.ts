@@ -4,7 +4,7 @@ import { isPushChannelConfigured, readPushChannels, singlePushChannel } from '..
 import { applyEnvPushOverrides } from '../../config/deploy-env';
 export {};
 
-const { DEFAULT_CLIENT_VERSION, DEFAULT_WX_CLIENT_VERSION, DEFAULT_TIME_ZONE, normalizeTimeZone, resolveClientVersionUpdatedAt, getDefaultSystemConfig } = require('../../config/config');
+const { DEFAULT_CLIENT_VERSION, DEFAULT_WX_CLIENT_VERSION, DEFAULT_TIME_ZONE, normalizeTimeZone, normalizeUserAgent, resolveClientVersionUpdatedAt, getDefaultSystemConfig } = require('../../config/config');
 const net = require('node:net');
 
 const sharedState = require('./shared-state');
@@ -224,7 +224,7 @@ function setSystemConfig(config: Partial<SystemConfig> | undefined): SystemConfi
         network: String((srcDevice as any).network || DEFAULT_DEVICE_INFO.network).trim(),
         memory: String((srcDevice as any).memory || DEFAULT_DEVICE_INFO.memory).trim(),
         deviceId: String((srcDevice as any).deviceId || DEFAULT_DEVICE_INFO.deviceId).trim(),
-        userAgent: String((srcDevice as any).userAgent || DEFAULT_DEVICE_INFO.userAgent).trim(),
+        userAgent: normalizeUserAgent((srcDevice as any).userAgent || DEFAULT_DEVICE_INFO.userAgent),
     };
     const next: SystemConfig = {
         serverUrl: normalizeServerAddress(config.serverUrl ?? current?.serverUrl ?? DEFAULT_SYSTEM.serverUrl),

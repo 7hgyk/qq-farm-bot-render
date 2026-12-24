@@ -14,7 +14,7 @@ test('WeChat version uses the dedicated wx override', () => {
     try {
         CONFIG.clientVersion = '';
         CONFIG.wxClientVersion = '';
-        assert.equal(DEFAULT_WX_CLIENT_VERSION, '1.18.3.27_20261223');
+        assert.equal(DEFAULT_WX_CLIENT_VERSION, '1.18.3.29_20261223');
         assert.equal(getClientVersion(), DEFAULT_WX_CLIENT_VERSION);
         CONFIG.clientVersion = 'legacy-custom';
         CONFIG.platform = 'qq';
@@ -48,6 +48,19 @@ test('decoded WeChat login uses configured device fields and does not invent a l
     } finally {
         Object.assign(CONFIG, saved);
     }
+});
+
+
+test('VPN markers in WeChat UA are normalized to Wi-Fi', () => {
+    const { normalizeUserAgent } = require('../dist/config/config');
+    const captured = 'Mozilla/5.0 (Linux; Android 17; 23116PN5BC Build/CP2A.260605.016; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36 MMWEBID/422 MicroMessenger/8.0.72.3085(0x28004845) WeChat/arm64 Weixin GPVersion/1 NetType/VPN:com.network.proxy Language/en ABI/arm64 MiniProgramEnv/android';
+    const normalized = normalizeUserAgent(captured);
+    assert.ok(normalized.includes('NetType/WIFI'));
+    assert.ok(!normalized.includes('VPN'));
+    assert.ok(!normalized.includes('com.network.proxy'));
+    assert.equal(normalized.replace('NetType/WIFI', 'NetType/VPN:com.network.proxy'), captured);
+    const preset = require('../dist/config/config').getDefaultSystemConfig();
+    assert.ok(preset.deviceInfo.userAgent.includes('NetType/WIFI'));
 });
 
 test('diagnostic numeric codes survive while credentials remain redacted', () => {

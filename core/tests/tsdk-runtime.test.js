@@ -46,7 +46,7 @@ test('bundled TSDK matches the audited official WeChat build', () => {
     const wasmPath = path.join(__dirname, '..', 'src', 'utils', 'tsdk-wx.wasm');
     const hash = crypto.createHash('sha256').update(fs.readFileSync(wasmPath)).digest('hex');
 
-    assert.equal(TSDK_VERSION, 'v3.9.0.1798014665');
+    assert.equal(TSDK_VERSION, 'v3.9.0.1798110183');
     assert.equal(hash, TSDK_SHA256);
     assert.equal(TSDK_BUILDS.wx.file, 'tsdk-wx.wasm');
 });

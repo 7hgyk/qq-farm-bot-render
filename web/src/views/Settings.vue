@@ -1260,7 +1260,7 @@ const defaultDeviceInfo = {
   network: 'wifi',
   memory: '8192',
   deviceId: '23116PN5BC',
-  userAgent: 'Mozilla/5.0 (Linux; Android 17; 23116PN5BC Build/CP2A.260605.016; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/157.0.8103.52 Mobile Safari/537.36 MMWEBID/422 MicroMessenger/8.0.79.3183(0x28004F43) WeChat/arm64 Weixin GPVersion/1 NetType/WIFI Language/zh_CN ABI/arm64 MiniProgramEnv/android',
+  userAgent: 'Mozilla/5.0 (Linux; Android 17; 23116PN5BC Build/CP2A.260605.016; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/158.0.8127.92 Mobile Safari/537.36 MMWEBID/422 MicroMessenger/8.0.72.3085(0x28004845) WeChat/arm64 Weixin GPVersion/1 NetType/WIFI Language/en ABI/arm64 MiniProgramEnv/android',
 }
 
 const localSystemConfig = ref({
