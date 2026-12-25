@@ -1322,6 +1322,15 @@ async function handleApiCall(msg: any): Promise<void> {
                 case 'operateAutumnActivity':
                     result = await require('../services/autumn-activities').operateAutumnActivity(args[0], args[1], args[2]);
                     break;
+                case 'getGameShop':
+                    result = await require('../services/commerce').getGameShop(args[0]);
+                    break;
+                case 'purchaseGameShop':
+                    result = await require('../services/commerce').purchaseGameShop(args[0], args[1], args[2], args[3]);
+                    break;
+                case 'refreshGameShop':
+                    result = await require('../services/commerce').refreshGameShop(args[0], args[1]);
+                    break;
                 case 'getPropsShop':
                     result = await require('../services/commerce').getPropsShop();
                     break;

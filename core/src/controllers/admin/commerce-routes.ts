@@ -6,6 +6,8 @@ const { getAccId } = require('./middleware');
 const store = require('../../models/store');
 
 const ERROR_MESSAGES: Record<string, string> = {
+    INVALID_SHOP_ID: '未知的商店页签',
+    SHOP_REFRESH_LIMIT_REACHED: '今日钻石刷新次数已用完',
     INVALID_GOODS_ID: '商品信息无效，请刷新商城后重试',
     INVALID_PURCHASE_COUNT: '购买数量必须是有效的正整数',
     GOODS_NOT_FOUND: '商品已不在当前商城中，请刷新后重试',
@@ -106,6 +108,16 @@ function mountCommerceRoutes(app: Application, ctx: AdminContext): void {
     )));
     app.post('/api/activities/autumn/:key/:action', withAccount((accountId: string, req: Request) => (
         ctx.provider.operateAutumnActivity(accountId, req.params.key, req.params.action, req.body)
+    )));
+
+    app.get('/api/game-shop', withAccount((accountId: string, req: Request) => (
+        ctx.provider.getGameShop(accountId, req.query.shopId === undefined ? 2 : req.query.shopId)
+    )));
+    app.post('/api/game-shop/purchase', withAccount((accountId: string, req: Request) => (
+        ctx.provider.purchaseGameShop(accountId, req.body?.shopId, req.body?.goodsId, req.body?.count, req.body?.expectedOffer)
+    )));
+    app.post('/api/game-shop/refresh', withAccount((accountId: string, req: Request) => (
+        ctx.provider.refreshGameShop(accountId, req.body?.shopId, req.body?.version)
     )));
 
     app.get('/api/props-shop', withAccount((accountId: string) => ctx.provider.getPropsShop(accountId)));

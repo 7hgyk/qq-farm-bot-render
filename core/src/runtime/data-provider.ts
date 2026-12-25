@@ -274,6 +274,13 @@ function createDataProvider(options: DataProviderOptions) {
         operateShareRewardActivity: (accountRef: string, activityId: string, action: string, input: any) => callWorkerApi(resolveAccountRefId(accountRef), 'operateShareRewardActivity', activityId, action, input),
         getAutumnActivity: (accountRef: string, key: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getAutumnActivity', key),
         operateAutumnActivity: (accountRef: string, key: string, action: string, input: unknown) => callWorkerApi(resolveAccountRefId(accountRef), 'operateAutumnActivity', key, action, input),
+        getGameShop: (accountRef: string, shopId: unknown) => callWorkerApi(resolveAccountRefId(accountRef), 'getGameShop', shopId),
+        purchaseGameShop: (accountRef: string, shopId: unknown, goodsId: unknown, count: unknown, expectedOffer: unknown) => (
+            callWorkerApi(resolveAccountRefId(accountRef), 'purchaseGameShop', shopId, goodsId, count, expectedOffer)
+        ),
+        refreshGameShop: (accountRef: string, shopId: unknown, version: unknown) => (
+            callWorkerApi(resolveAccountRefId(accountRef), 'refreshGameShop', shopId, version)
+        ),
         getPropsShop: (accountRef: string) => callWorkerApi(resolveAccountRefId(accountRef), 'getPropsShop'),
         purchaseProps: (accountRef: string, goodsId: unknown, count: unknown, expectedOffer: unknown) => (
             callWorkerApi(resolveAccountRefId(accountRef), 'purchaseProps', goodsId, count, expectedOffer)

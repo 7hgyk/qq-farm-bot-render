@@ -14,7 +14,7 @@ enum ShopType {
     CUB = 5;
     FEED = 6;
     ROTATION_SHOP = 7;
-    TRAVEL_SHOP = 8;
+    RARE_SEED = 8; // 稀有种子商店（新商店页的「稀有」页签）
 }
 
 // ============ 商店概览 ============
@@ -102,4 +102,101 @@ message BuyGoodsReply {
 // --- 商品解锁推送 ---
 message GoodsUnlockNotify {
     repeated GoodsInfo goods_list = 1;
+}
+
+// ============ 稀有种子商店（RefreshShop） ============
+// 新版商店页的「稀有」页签使用 RefreshShop* 协议；普通页签仍使用 ShopInfo/BuyGoods。
+
+enum RefreshChannelType {
+    REFRESH_CHANNEL_UNKNOWN = 0;
+    REFRESH_CHANNEL_AD = 1;
+    REFRESH_CHANNEL_ITEM = 2;
+}
+
+message ItemCost {
+    int64 item_id = 1;
+    int64 count = 2;
+}
+
+message RefreshGoodsCard {
+    int32 slot = 1;
+    int64 item_id = 2;
+    // 客户端映射：leftNum = item_count，limitCount = max_item_count
+    int64 item_count = 3;
+    int64 cost_item_id = 4;
+    int64 unit_price = 5;
+    bool need = 6;
+    int64 max_item_count = 7;
+    string discount = 8;
+}
+
+message RefreshChannelState {
+    int32 channel = 1;
+    int32 used = 2;
+    int32 limit = 3;
+    repeated ItemCost costs = 4;
+}
+
+message RefreshShopState {
+    bool period_new = 1;
+    bool remind_unsold = 2;
+    bool remind_ad = 3;
+    int64 next_refresh_time = 4;
+    bool remind_before = 5;
+}
+
+message RefreshShopInfoRequest {
+    int64 shop_id = 1;
+}
+
+message RefreshShopInfoReply {
+    int32 version = 1;
+    repeated RefreshGoodsCard slots = 2;
+    repeated RefreshChannelState channels = 3;
+    RefreshShopState refresh_state = 4;
+    bool show_intro = 5;
+    int64 ad_id = 6;
+}
+
+message RefreshShopBuyRequest {
+    int64 shop_id = 1;
+    int32 version = 2;
+    int32 slot = 3;
+    int64 item_count = 4;
+}
+
+message RefreshShopBuyReply {
+    RefreshGoodsCard card = 1;
+    repeated corepb.Item get_items = 2;
+    repeated corepb.Item cost_items = 3;
+    RefreshShopState refresh_state = 4;
+}
+
+message RefreshShopRefreshRequest {
+    int64 shop_id = 1;
+    int32 version = 2;
+}
+
+message RefreshShopRefreshReply {
+    int32 version = 1;
+    repeated RefreshGoodsCard slots = 2;
+    repeated RefreshChannelState channels = 3;
+    RefreshShopState refresh_state = 4;
+}
+
+message RefreshShopEntrance {
+    int64 shop_id = 1;
+    RefreshShopState state = 2;
+}
+
+message RefreshShopNotify {
+    repeated RefreshShopEntrance shops = 1;
+}
+
+message RefreshShopRefreshedNotify {
+    int64 shop_id = 1;
+    int32 version = 2;
+    repeated RefreshGoodsCard slots = 3;
+    repeated RefreshChannelState channels = 4;
+    RefreshShopState refresh_state = 5;
 }

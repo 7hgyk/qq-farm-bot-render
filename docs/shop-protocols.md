@@ -5,6 +5,31 @@
 请求 body 使用 `core/src/utils/tsdk-wx.wasm` 的 TSDK `ba` 变换，服务端响应在抓包中
 已经是明文 protobuf；不要对响应再次调用 TSDK 解密。
 
+## 2026-12-25 四页签商店与稀有种子商店
+
+新版游戏把 `ShopService` 的四个页签合并在同一个「商店」界面。`Shop.json` 中
+`shop_show_group=1` 的页签依次为：`2=种子`、`3=宠物`、`4=道具`、`8=稀有`。
+
+- 2/3/4 仍使用 `ShopInfo(shop_id)` + `BuyGoods`，币种从 `Goods.price_id` 解析。
+- 8 使用 `RefreshShopInfo(shop_id=8)`，刷新使用 `RefreshShopRefresh`，购买使用
+  `RefreshShopBuy`；请求都带 `shop_id`，刷新/购买还带 `version` 防止使用过期目录。
+- `RefreshShopRefreshRequest` 只有 `shop_id`、`version` 两个字段，协议没有频道参数；
+  客户端看广告刷新走平台广告回调，机器人无法观看广告。本工具只提供手动钻石刷新，
+  不自动刷新、不自动购买。
+
+`RefreshShopInfoReply` / `RefreshShopRefreshReply` 字段：
+
+| 字段 | 含义 |
+| --- | --- |
+| `version` | 当前稀有商店目录版本；刷新或购买时必须回传。 |
+| `slots` | `RefreshGoodsCard` 列表：`slot` 为购买槽位，`item_id` 为种子 ID，`item_count` 为剩余库存，`cost_item_id`/`unit_price` 为货币与单价，`max_item_count` 为整架上限，`need` 为推荐标记，`discount` 为折扣文案。 |
+| `channels` | 刷新频道：`1=广告`、`2=道具（钻石）`；`used`/`limit` 已用与上限，`2` 的 `costs` 给出钻石消耗。 |
+| `refresh_state` | `period_new`、`remind_unsold`、`remind_ad`、`next_refresh_time`（Unix 秒）、`remind_before`。 |
+
+`RefreshShopBuyRequest` 为 `shop_id`、`version`、`slot`、`item_count`；回包 `card`、
+`get_items`、`cost_items`、`refresh_state`。卡片展示的 `X{max_item_count}` 与整架总价
+按官方客户端逻辑展示，实际购买数量上限取剩余 `item_count`，单价为 `unit_price`。
+
 ## 神秘商人
 
 `gamepb.mysteryshoppb.MysteryShopService.GetActiveNPC`

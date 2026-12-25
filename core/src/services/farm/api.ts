@@ -249,6 +249,34 @@ async function getShopInfo(shopId: number): Promise<any> {
     return types.ShopInfoReply.decode(replyBody);
 }
 
+async function getRefreshShopInfo(shopId: number): Promise<any> {
+    const body = types.RefreshShopInfoRequest.encode(types.RefreshShopInfoRequest.create({
+        shop_id: toLong(shopId),
+    })).finish();
+    const { body: replyBody } = await sendMsgAsync('gamepb.shoppb.ShopService', 'RefreshShopInfo', body);
+    return types.RefreshShopInfoReply.decode(replyBody);
+}
+
+async function refreshShop(shopId: number, version: number): Promise<any> {
+    const body = types.RefreshShopRefreshRequest.encode(types.RefreshShopRefreshRequest.create({
+        shop_id: toLong(shopId),
+        version,
+    })).finish();
+    const { body: replyBody } = await sendMsgAsync('gamepb.shoppb.ShopService', 'RefreshShopRefresh', body);
+    return types.RefreshShopRefreshReply.decode(replyBody);
+}
+
+async function buyRefreshShop(shopId: number, version: number, slot: number, itemCount: number): Promise<any> {
+    const body = types.RefreshShopBuyRequest.encode(types.RefreshShopBuyRequest.create({
+        shop_id: toLong(shopId),
+        version,
+        slot,
+        item_count: toLong(itemCount),
+    })).finish();
+    const { body: replyBody } = await sendMsgAsync('gamepb.shoppb.ShopService', 'RefreshShopBuy', body);
+    return types.RefreshShopBuyReply.decode(replyBody);
+}
+
 async function buyGoods(goodsId: number, num: number, price: number): Promise<any> {
     const body = types.BuyGoodsRequest.encode(types.BuyGoodsRequest.create({
         goods_id: toLong(goodsId),
@@ -299,6 +327,9 @@ module.exports = {
     upgradeLand,
     unlockLand,
     getShopInfo,
+    getRefreshShopInfo,
+    refreshShop,
+    buyRefreshShop,
     buyGoods,
     encodePlantRequest,
     readMutantBook,
