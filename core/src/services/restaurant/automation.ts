@@ -262,6 +262,11 @@ function schemeTablePositions(): Array<{ x: number, y: number, direction: number
     return out.sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
+async function saveLayoutWithPreview(layoutId: number, name: string, change: any): Promise<any> {
+    const preview = await execute('previewSaveLayout', { layoutId, change });
+    return execute('saveLayout', { layoutId, change: preview?.change || change, name });
+}
+
 async function autoPlaceFurniture(restaurant: any, inventoryReply: any): Promise<number> {
     if (Date.now() < placementBlockedUntil) return 0;
     const layout = restaurant?.layout;
@@ -294,7 +299,7 @@ async function autoPlaceFurniture(restaurant: any, inventoryReply: any): Promise
                 }],
             };
             try {
-                await execute('saveLayout', { layoutId: toNum(layout.layout_id), change, name: String(layout.name || '') });
+                await saveLayoutWithPreview(toNum(layout.layout_id), String(layout.name || ''), change);
                 log('餐厅', `自动摆放桌椅 (${pos.x},${pos.y})`, { module: 'restaurant', event: 'restaurant_build', result: 'ok' });
                 return 1;
             } catch (error) {
@@ -332,6 +337,39 @@ async function autoBuyFurniture(inventoryReply: any): Promise<number> {
 }
 
 
+async function autoUnlockBestSkin(restaurant: any, inventoryReply: any): Promise<number> {
+    const layout = restaurant?.layout;
+    if (!layout?.layout_id) return 0;
+    const unlocked = new Set((inventoryReply?.skin_ids || []).map((id: any) => toNum(id)).filter(Boolean));
+    const goods = Array.isArray(inventoryReply?.skin_goods) ? inventoryReply.skin_goods : [];
+    let best: any = null;
+    for (const item of (layout.furnitures || [])) {
+        const furniture = furnitureOf(item.item_id);
+        if (!furniture) continue;
+        const skins = cfg.getRestaurantFurnitureSkins(furniture.id);
+        const currentScore = Math.max(0, ...skins.filter((row: any) => unlocked.has(toNum(row.id))).map((row: any) => toNum(row.score)));
+        for (const row of goods) {
+            if (!row || row.owned || !row.unlocked) continue;
+            if (toNum(row.limit_count) > 0 && toNum(row.bought_num) >= toNum(row.limit_count)) continue;
+            const skin = skins.find((entry: any) => toNum(entry.id) === toNum(row.item_id) || toNum(entry.id) === toNum(row.id));
+            if (!skin || toNum(skin.score) <= currentScore) continue;
+            const shop = getShopGoodsById(toNum(row.id));
+            const priceId = toNum(shop?.price_id) || 1034;
+            const price = toNum(shop?.price_count) || toNum(row.price);
+            if (price > 0 && (await getItemBalance(priceId)) < price) continue;
+            if (!best || toNum(skin.score) > toNum(best.skin.score)) best = { row, skin, price, priceId };
+        }
+    }
+    if (!best) return 0;
+    try {
+        await mall.purchaseGoods(toNum(best.row.id), 1);
+        log('餐厅', `解锁最高装扮分皮肤 ${toNum(best.skin.id)}（装扮分 ${toNum(best.skin.score)}）`, {
+            module: 'restaurant', event: 'restaurant_build', result: 'ok', goodsId: toNum(best.row.id),
+        });
+        return 1;
+    } catch (error) { noteError('解锁皮肤', error); return 0; }
+}
+
 async function autoApplyBestSkins(restaurant: any, inventoryReply: any): Promise<number> {
     const layout = restaurant?.layout;
     if (!layout?.layout_id) return 0;
@@ -353,7 +391,7 @@ async function autoApplyBestSkins(restaurant: any, inventoryReply: any): Promise
     }
     if (!updated.length) return 0;
     try {
-        await execute('saveLayout', { layoutId: toNum(layout.layout_id), change: { updated }, name: String(layout.name || '') });
+        await saveLayoutWithPreview(toNum(layout.layout_id), String(layout.name || ''), { updated });
         log('餐厅', `自动应用最高装扮分皮肤 x${updated.length}`, { module: 'restaurant', event: 'restaurant_build', result: 'ok', count: updated.length });
         return updated.length;
     } catch (error) {
@@ -536,7 +574,14 @@ async function run(): Promise<void> {
                     let inventoryReply: any = null;
                     try { inventoryReply = await execute('getBuildInventory'); } catch (error) { noteError('读取建筑库存', error); }
                     if (inventoryReply) {
-                        if (enabled('restaurant_auto_skin')) buildCount += await autoApplyBestSkins(restaurant, inventoryReply);
+                        if (enabled('restaurant_auto_skin')) {
+                            const unlocked = await autoUnlockBestSkin(restaurant, inventoryReply);
+                            if (unlocked) {
+                                buildCount += unlocked;
+                                try { inventoryReply = await execute('getBuildInventory'); } catch (error) { noteError('读取建筑库存', error); }
+                            }
+                            buildCount += await autoApplyBestSkins(restaurant, inventoryReply);
+                        }
                         buildCount += await autoPlaceFurniture(restaurant, inventoryReply);
                         if (!buildCount && Date.now() >= placementBlockedUntil) {
                             const bought = await autoBuyFurniture(inventoryReply);
