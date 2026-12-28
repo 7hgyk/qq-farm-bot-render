@@ -14,7 +14,7 @@ test('WeChat version uses the dedicated wx override', () => {
     try {
         CONFIG.clientVersion = '';
         CONFIG.wxClientVersion = '';
-        assert.equal(DEFAULT_WX_CLIENT_VERSION, '1.18.3.29_20261223');
+        assert.equal(DEFAULT_WX_CLIENT_VERSION, '1.19.0.2_20261228');
         assert.equal(getClientVersion(), DEFAULT_WX_CLIENT_VERSION);
         CONFIG.clientVersion = 'legacy-custom';
         CONFIG.platform = 'qq';

@@ -1,0 +1,282 @@
+[
+  {
+    "scene": "待机",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.125,
+    "chat_delay_sec": 8,
+    "duration_sec": 3,
+    "priority": "P3",
+    "remark": "店主/厨师/服务员/保安",
+    "rantime": 2
+  },
+  {
+    "scene": "大量金币进帐",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 3,
+    "priority": "P2",
+    "remark": "店主",
+    "rantime": 0
+  },
+  {
+    "scene": "餐厅升级",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 3,
+    "priority": "P2",
+    "remark": "店主",
+    "rantime": 0
+  },
+  {
+    "scene": "完全停业",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 3,
+    "priority": "P2",
+    "remark": "店主",
+    "rantime": 0
+  },
+  {
+    "scene": "被扔垃圾",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.18,
+    "chat_delay_sec": 7,
+    "duration_sec": 3,
+    "priority": "P2",
+    "remark": "店主",
+    "rantime": 2
+  },
+  {
+    "scene": "打扫卫生",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 3,
+    "priority": "P1",
+    "remark": "店主",
+    "rantime": 2
+  },
+  {
+    "scene": "好友来访",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 3,
+    "priority": "P1",
+    "remark": "店主",
+    "rantime": 2
+  },
+  {
+    "scene": "发现偷师者",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.18,
+    "chat_delay_sec": 10,
+    "duration_sec": 3,
+    "priority": "P2",
+    "remark": "店主",
+    "rantime": 2
+  },
+  {
+    "scene": "缺食材",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 3,
+    "priority": "P0",
+    "remark": "厨师",
+    "rantime": 1
+  },
+  {
+    "scene": "菜品出锅",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.18,
+    "chat_delay_sec": 6,
+    "duration_sec": 3,
+    "priority": "P3",
+    "remark": "厨师",
+    "rantime": 1
+  },
+  {
+    "scene": "做菜中",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.18,
+    "chat_delay_sec": 6,
+    "duration_sec": 3,
+    "priority": "P3",
+    "remark": "厨师",
+    "rantime": 2
+  },
+  {
+    "scene": "雇佣时长将尽",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 3,
+    "priority": "P1",
+    "remark": "厨师/服务员",
+    "rantime": 2
+  },
+  {
+    "scene": "上菜",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.18,
+    "chat_delay_sec": 5,
+    "duration_sec": 3,
+    "priority": "P3",
+    "remark": "服务员",
+    "rantime": 0
+  },
+  {
+    "scene": "忙碌",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.15,
+    "chat_delay_sec": 4,
+    "duration_sec": 3,
+    "priority": "P3",
+    "remark": "服务员",
+    "rantime": 2
+  },
+  {
+    "scene": "偷学中",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.18,
+    "chat_delay_sec": 11,
+    "duration_sec": 3,
+    "priority": "P3",
+    "remark": "偷师者",
+    "rantime": 2
+  },
+  {
+    "scene": "被举报",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 3,
+    "priority": "P2",
+    "remark": "偷师者",
+    "rantime": 2
+  },
+  {
+    "scene": "店外经过",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.15,
+    "chat_delay_sec": 6,
+    "duration_sec": 3,
+    "priority": "P3",
+    "remark": "顾客",
+    "rantime": 2
+  },
+  {
+    "scene": "进店",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.2,
+    "chat_delay_sec": 2,
+    "duration_sec": 3,
+    "priority": "P3",
+    "remark": "顾客",
+    "rantime": 0
+  },
+  {
+    "scene": "没位子",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 2,
+    "priority": "P0",
+    "remark": "顾客",
+    "rantime": 0
+  },
+  {
+    "scene": "等位超时",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 2,
+    "priority": "P0",
+    "remark": "顾客",
+    "rantime": 0
+  },
+  {
+    "scene": "等上菜",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.15,
+    "chat_delay_sec": 8,
+    "duration_sec": 3,
+    "priority": "P3",
+    "remark": "顾客",
+    "rantime": 4
+  },
+  {
+    "scene": "等上菜超时",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 2,
+    "priority": "P0",
+    "remark": "顾客",
+    "rantime": 0
+  },
+  {
+    "scene": "进餐中",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.08,
+    "chat_delay_sec": 5,
+    "duration_sec": 3,
+    "priority": "P3",
+    "remark": "顾客",
+    "rantime": 4
+  },
+  {
+    "scene": "等待买单",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 2,
+    "priority": "P0",
+    "remark": "顾客",
+    "rantime": 1
+  },
+  {
+    "scene": "满意",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 2,
+    "priority": "P0",
+    "remark": "顾客",
+    "rantime": 0
+  },
+  {
+    "scene": "不满意",
+    "trigger_type": "固定节点",
+    "trigger_prob": null,
+    "chat_delay_sec": null,
+    "duration_sec": 3,
+    "priority": "P2",
+    "remark": "顾客",
+    "rantime": 2
+  },
+  {
+    "scene": "离店",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.15,
+    "chat_delay_sec": 2,
+    "duration_sec": 3,
+    "priority": "P3",
+    "remark": "顾客",
+    "rantime": 2
+  },
+  {
+    "scene": "欢迎光临",
+    "trigger_type": "非固定节点",
+    "trigger_prob": 0.15,
+    "chat_delay_sec": 0,
+    "duration_sec": 3,
+    "priority": "P1",
+    "remark": "服务员",
+    "rantime": 0.5
+  }
+]

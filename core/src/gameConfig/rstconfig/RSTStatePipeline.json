@@ -1,0 +1,497 @@
+[
+  {
+    "id": 101,
+    "desc": "厨师：空闲（CookIdle）",
+    "TotalTime": 0,
+    "EnterActions": [
+      101,
+      100101
+    ],
+    "ExitActions": null,
+    "ProgressTimes": null,
+    "ProgressActions": null
+  },
+  {
+    "id": 102,
+    "desc": "厨师：制作中（CookCooking）",
+    "TotalTime": 0,
+    "EnterActions": [
+      102,
+      100102
+    ]
+  },
+  {
+    "id": 103,
+    "desc": "厨师：留灶（CookHolding）",
+    "TotalTime": 0,
+    "EnterActions": [
+      103,
+      100103
+    ]
+  },
+  {
+    "id": 104,
+    "desc": "厨师：待分配（CookStandby，没有绑定灶台时站在待命格）",
+    "TotalTime": 0,
+    "EnterActions": [
+      101,
+      100104
+    ]
+  },
+  {
+    "id": 201,
+    "desc": "顾客：等位（CustomerQueue），已经废弃",
+    "TotalTime": 0,
+    "EnterActions": [
+      201,
+      100201
+    ]
+  },
+  {
+    "id": 202,
+    "desc": "顾客：前往座位（CustomerToSeat）",
+    "TotalTime": 0,
+    "EnterActions": [
+      202,
+      100202
+    ]
+  },
+  {
+    "id": 203,
+    "desc": "顾客：已入座等待上菜（CustomerWaitDish）",
+    "TotalTime": 0,
+    "EnterActions": [
+      203,
+      100203
+    ]
+  },
+  {
+    "id": 204,
+    "desc": "顾客：用餐中（CustomerEating）",
+    "TotalTime": 0,
+    "EnterActions": [
+      204,
+      100204
+    ]
+  },
+  {
+    "id": 205,
+    "desc": "顾客：等待收款（CustomerWaitPay）",
+    "TotalTime": 0,
+    "EnterActions": [
+      205,
+      100205
+    ]
+  },
+  {
+    "id": 206,
+    "desc": "顾客：走向店门（CustomerToExit）",
+    "TotalTime": 0,
+    "EnterActions": [
+      206,
+      100206
+    ]
+  },
+  {
+    "id": 207,
+    "desc": "顾客：排队超时离店（CustomerQueueTimeout），已废弃",
+    "TotalTime": 1000,
+    "EnterActions": [
+      207,
+      100207
+    ],
+    "ExitActions": [
+      2001
+    ]
+  },
+  {
+    "id": 208,
+    "desc": "顾客：等菜超时离店（CustomerWaitDishTimeout）",
+    "TotalTime": 1000,
+    "EnterActions": [
+      208,
+      100208
+    ],
+    "ExitActions": [
+      2001
+    ]
+  },
+  {
+    "id": 209,
+    "desc": "顾客：售罄离店（CustomerSoldOutLeave）",
+    "TotalTime": 1000,
+    "EnterActions": [
+      209,
+      100209
+    ],
+    "ExitActions": [
+      2001
+    ]
+  },
+  {
+    "id": 210,
+    "desc": "顾客：收款完成离店（CustomerPaidLeave）",
+    "TotalTime": 1000,
+    "EnterActions": [
+      210,
+      100210
+    ],
+    "ExitActions": [
+      2001
+    ]
+  },
+  {
+    "id": 211,
+    "desc": "顾客：从出生点走向餐厅入口点（CustomerToEntry）",
+    "TotalTime": 0,
+    "EnterActions": [
+      211,
+      100211
+    ],
+    "ExitActions": null
+  },
+  {
+    "id": 212,
+    "desc": "顾客：顾客：餐厅满座，从入口点离店（CustomerFullLeave）",
+    "TotalTime": 0,
+    "EnterActions": [
+      212,
+      100212
+    ],
+    "ExitActions": null
+  },
+  {
+    "id": 213,
+    "desc": "顾客：顾客：进店随机拒绝，从入口点离店（CustomerFullLeave）",
+    "TotalTime": 0,
+    "EnterActions": [
+      213,
+      100213
+    ],
+    "ExitActions": null
+  },
+  {
+    "id": 214,
+    "desc": "顾客：顾客：排队点站立",
+    "TotalTime": 0,
+    "EnterActions": [
+      214,
+      100214
+    ],
+    "ExitActions": null
+  },
+  {
+    "id": 215,
+    "desc": "顾客：顾客：进入排队点",
+    "TotalTime": 0,
+    "EnterActions": [
+      215,
+      100215
+    ]
+  },
+  {
+    "id": 216,
+    "desc": "顾客：顾客：无法寻路离店",
+    "TotalTime": 0,
+    "EnterActions": [
+      216,
+      100216
+    ]
+  },
+  {
+    "id": 301,
+    "desc": "服务员：空闲（WaiterIdle）",
+    "TotalTime": 0,
+    "EnterActions": [
+      301,
+      100301
+    ]
+  },
+  {
+    "id": 302,
+    "desc": "服务员：走向出餐台（WaiterToCounter）",
+    "TotalTime": 0,
+    "EnterActions": [
+      302,
+      100302
+    ]
+  },
+  {
+    "id": 303,
+    "desc": "服务员：取餐（WaiterPickup）",
+    "TotalTime": 0,
+    "EnterActions": [
+      303,
+      100303
+    ]
+  },
+  {
+    "id": 304,
+    "desc": "服务员：走向餐桌（WaiterToTable）",
+    "TotalTime": 0,
+    "EnterActions": [
+      304,
+      3041,
+      100304
+    ]
+  },
+  {
+    "id": 305,
+    "desc": "服务员：上菜（WaiterServe）",
+    "TotalTime": 0,
+    "EnterActions": [
+      305,
+      100305
+    ]
+  },
+  {
+    "id": 306,
+    "desc": "服务员：收款（WaiterCollect）",
+    "TotalTime": 0,
+    "EnterActions": [
+      306,
+      100306
+    ]
+  },
+  {
+    "id": 307,
+    "desc": "服务员：服务完成返回待命点（WaiterDone）",
+    "TotalTime": 0,
+    "EnterActions": [
+      307,
+      100307
+    ]
+  },
+  {
+    "id": 401,
+    "desc": "灶台：空闲（StoveIdle）",
+    "TotalTime": 0,
+    "EnterActions": [
+      4022
+    ]
+  },
+  {
+    "id": 402,
+    "desc": "灶台：制作中（StoveCooking）",
+    "TotalTime": 0,
+    "EnterActions": [
+      4022
+    ]
+  },
+  {
+    "id": 403,
+    "desc": "灶台：留灶（StoveHolding）",
+    "TotalTime": 0,
+    "EnterActions": [
+      4021
+    ]
+  },
+  {
+    "id": 501,
+    "desc": "出餐台：空（CounterEmpty）",
+    "TotalTime": 0,
+    "EnterActions": [
+      5021
+    ]
+  },
+  {
+    "id": 502,
+    "desc": "出餐台：有成菜（CounterHasDish）",
+    "TotalTime": 0,
+    "EnterActions": [
+      5021
+    ]
+  },
+  {
+    "id": 503,
+    "desc": "出餐台：已满（CounterFull）",
+    "TotalTime": 0,
+    "EnterActions": [
+      5021
+    ]
+  },
+  {
+    "id": 601,
+    "desc": "座位：全部空闲（SeatFree）",
+    "TotalTime": 0,
+    "EnterActions": [
+      6021
+    ]
+  },
+  {
+    "id": 602,
+    "desc": "座位：有座位已分配给顾客（SeatReserved）",
+    "TotalTime": 0,
+    "EnterActions": [
+      6021
+    ]
+  },
+  {
+    "id": 604,
+    "desc": "座位：顾客入座、饭桌为空（SeatDishEmpty）",
+    "TotalTime": 0,
+    "EnterActions": [
+      6021
+    ]
+  },
+  {
+    "id": 605,
+    "desc": "座位：顾客入座、饭桌已上菜（SeatDishServed）",
+    "TotalTime": 0,
+    "EnterActions": [
+      6021
+    ]
+  },
+  {
+    "id": 606,
+    "desc": "座位：顾客入座、饭桌已吃完（SeatDishFinished）",
+    "TotalTime": 0,
+    "EnterActions": [
+      6021
+    ]
+  },
+  {
+    "id": 801,
+    "desc": "表演顾客：街区表演行走",
+    "TotalTime": 0,
+    "EnterActions": [
+      801,
+      100801
+    ]
+  },
+  {
+    "id": 802,
+    "desc": "表演顾客：街区表演站立停顿",
+    "TotalTime": 0,
+    "EnterActions": [
+      802,
+      100802
+    ]
+  },
+  {
+    "id": 803,
+    "desc": "表演顾客：街区表演结束，走向餐厅入口点",
+    "TotalTime": 0,
+    "EnterActions": [
+      803,
+      100803
+    ]
+  },
+  {
+    "id": 804,
+    "desc": "表演顾客：餐厅闲逛行走",
+    "TotalTime": 0,
+    "EnterActions": [
+      804,
+      100804
+    ]
+  },
+  {
+    "id": 805,
+    "desc": "表演顾客：餐厅闲逛停顿",
+    "TotalTime": 0,
+    "EnterActions": [
+      805,
+      100805
+    ]
+  },
+  {
+    "id": 806,
+    "desc": "表演顾客：闲逛结束离店",
+    "TotalTime": 1000,
+    "EnterActions": [
+      806,
+      100806
+    ],
+    "ExitActions": [
+      2001
+    ]
+  },
+  {
+    "id": 807,
+    "desc": "表演顾客：街区表演离场终态",
+    "TotalTime": 1000,
+    "EnterActions": [
+      807,
+      100807
+    ],
+    "ExitActions": [
+      2001
+    ]
+  },
+  {
+    "id": 1001,
+    "desc": "保安：巡逻行走（GuardWalk）",
+    "TotalTime": 0,
+    "EnterActions": [
+      1001
+    ]
+  },
+  {
+    "id": 1002,
+    "desc": "保安：站立停顿（GuardStand）",
+    "TotalTime": 0,
+    "EnterActions": [
+      1002
+    ]
+  },
+  {
+    "id": 1101,
+    "desc": "氛围顾客：街区行走",
+    "TotalTime": 0,
+    "EnterActions": [
+      1101
+    ]
+  },
+  {
+    "id": 1102,
+    "desc": "氛围顾客：进店判定通过，走向餐厅预入口点",
+    "TotalTime": 0,
+    "EnterActions": [
+      1102
+    ]
+  },
+  {
+    "id": 1103,
+    "desc": "氛围顾客：到达预入口点后走向餐厅入口点",
+    "TotalTime": 0,
+    "EnterActions": [
+      1103
+    ]
+  },
+  {
+    "id": 1104,
+    "desc": "氛围顾客：入店后走向进店判定时敲定的店内待机点位",
+    "TotalTime": 0,
+    "EnterActions": [
+      1104
+    ]
+  },
+  {
+    "id": 1105,
+    "desc": "氛围顾客：在待机点位上待机",
+    "TotalTime": 0,
+    "EnterActions": [
+      1105
+    ]
+  },
+  {
+    "id": 1106,
+    "desc": "氛围顾客：店内离店（出口点 → 出口完成点分段走",
+    "TotalTime": 0,
+    "EnterActions": [
+      1106
+    ]
+  },
+  {
+    "id": 1107,
+    "desc": "氛围顾客：离场终态（走到离场口 / 无处可走的兜底点后进入，限时兜底销毁）",
+    "TotalTime": 1000,
+    "EnterActions": [
+      1107
+    ],
+    "ExitActions": [
+      2001
+    ]
+  }
+]

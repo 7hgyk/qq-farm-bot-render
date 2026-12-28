@@ -1,0 +1,32 @@
+[
+  {
+    "id": 1,
+    "name": "钱包",
+    "icon_res": "restaurant/texture/rubbish/rubbish_sp_2",
+    "icon_bundle": "rstRes"
+  },
+  {
+    "id": 2,
+    "name": "手机",
+    "icon_res": "restaurant/texture/rubbish/rubbish_sp_4",
+    "icon_bundle": "rstRes"
+  },
+  {
+    "id": 3,
+    "name": "名牌手表",
+    "icon_res": "restaurant/texture/rubbish/rubbish_sp_3",
+    "icon_bundle": "rstRes"
+  },
+  {
+    "id": 4,
+    "name": "大钻戒",
+    "icon_res": "restaurant/texture/rubbish/rubbish_sp_5",
+    "icon_bundle": "rstRes"
+  },
+  {
+    "id": 5,
+    "name": "头等彩票",
+    "icon_res": "restaurant/texture/rubbish/rubbish_sp_1",
+    "icon_bundle": "rstRes"
+  }
+]

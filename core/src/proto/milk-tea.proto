@@ -465,6 +465,9 @@ message GrowthFundTierView {
     // 免费奖励；2026122501 实测字段 5（GrowthFundTierConfig.free_reward）。
     repeated corepb.Item free_reward = 5;
     int64 field_6 = 6;
+    int32 group_id = 8;
+    bool reached = 9;
+    bool claimable = 10;
 }
 
 message ActivityBodyGrowthFund {

@@ -1,0 +1,158 @@
+[
+  {
+    "id": 1,
+    "item_id": 80041,
+    "multiplier": null,
+    "order": 1,
+    "ani_path": "gui/prefab/interact/ani/RSTInteractPlane",
+    "ani_bundle": "rstRes",
+    "ani_type": 1,
+    "show_max": 8,
+    "start_points": [
+      [
+        -300,
+        500
+      ],
+      [
+        0,
+        650
+      ],
+      [
+        200,
+        750
+      ],
+      [
+        400,
+        850
+      ],
+      [
+        -300,
+        300
+      ],
+      [
+        0,
+        350
+      ],
+      [
+        200,
+        450
+      ],
+      [
+        400,
+        450
+      ]
+    ]
+  },
+  {
+    "id": 2,
+    "item_id": 80042,
+    "multiplier": null,
+    "order": 2,
+    "ani_path": "gui/prefab/interact/ani/RSTInteractPlane",
+    "ani_bundle": "rstRes",
+    "ani_type": 1,
+    "show_max": 8,
+    "start_points": [
+      [
+        -300,
+        500
+      ],
+      [
+        0,
+        650
+      ],
+      [
+        200,
+        750
+      ],
+      [
+        400,
+        850
+      ],
+      [
+        -300,
+        300
+      ],
+      [
+        0,
+        350
+      ],
+      [
+        200,
+        450
+      ],
+      [
+        400,
+        450
+      ]
+    ]
+  },
+  {
+    "id": 3,
+    "item_id": 80043,
+    "multiplier": null,
+    "order": 3,
+    "ani_path": "gui/prefab/interact/ani/RSTInteractPlane",
+    "ani_bundle": "rstRes",
+    "ani_type": 1,
+    "show_max": 8,
+    "start_points": [
+      [
+        -300,
+        500
+      ],
+      [
+        0,
+        650
+      ],
+      [
+        200,
+        750
+      ],
+      [
+        400,
+        850
+      ],
+      [
+        -300,
+        300
+      ],
+      [
+        0,
+        350
+      ],
+      [
+        200,
+        450
+      ],
+      [
+        400,
+        450
+      ]
+    ]
+  },
+  {
+    "id": 4,
+    "item_id": 6021,
+    "multiplier": null,
+    "order": 4,
+    "ani_path": null,
+    "ani_bundle": null,
+    "ani_type": 2
+  },
+  {
+    "id": 5,
+    "item_id": 6022,
+    "multiplier": null,
+    "order": 5,
+    "ani_path": null,
+    "ani_bundle": null,
+    "ani_type": 3
+  },
+  {
+    "id": 6,
+    "item_id": 390001,
+    "multiplier": null,
+    "order": 6
+  }
+]

@@ -109,6 +109,16 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
         travel_auto_buy_allow_diamond: false,
         travel_auto_guard_swap: true,
         travel_auto_dog_strategy: 'smart',
+        restaurant_auto_orders: true,
+        restaurant_auto_restock: true,
+        restaurant_auto_research: true,
+        restaurant_auto_study: true,
+        restaurant_auto_staff_claim: true,
+        restaurant_auto_hire: false,
+        restaurant_auto_use_takeout: false,
+        restaurant_event_claim: true,
+        restaurant_check_minutes: 5,
+        restaurant_restock_threshold_percent: 20,
     },
     plantingStrategy: 'bag_priority',
     preferredSeedId: 0,
@@ -403,6 +413,12 @@ function normalizeAccountConfig(input: unknown, fallback: AccountConfig = accoun
                 cfg.automation.fertilizer_land_types = normalizeFertilizerLandTypes(v, cfg.automation.fertilizer_land_types);
             } else if (k.startsWith('ranch_')) {
                 (cfg.automation as any)[k] = normalizeRanchSetting(k, v);
+            } else if (k === 'restaurant_check_minutes') {
+                cfg.automation[k] = Math.max(1, Math.min(60, Math.floor(Number(v) || 5)));
+            } else if (k === 'restaurant_restock_threshold_percent') {
+                cfg.automation[k] = Math.max(1, Math.min(100, Math.floor(Number(v) || 20)));
+            } else if (k.startsWith('restaurant_')) {
+                (cfg.automation as any)[k] = !!v;
             } else if (k === 'fertilizer_smart_seconds') {
                 cfg.automation.fertilizer_smart_seconds = Math.max(30, Math.min(3600, Number(v) || 300));
             } else {

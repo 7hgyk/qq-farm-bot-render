@@ -65,6 +65,16 @@ export interface AutomationConfig extends RanchAutomationConfig {
   travel_auto_buy_allow_diamond: boolean;
   travel_auto_guard_swap: boolean;
   travel_auto_dog_strategy: 'smart' | 'random' | 'fastest';
+  restaurant_auto_orders: boolean;
+  restaurant_auto_restock: boolean;
+  restaurant_auto_research: boolean;
+  restaurant_auto_study: boolean;
+  restaurant_auto_staff_claim: boolean;
+  restaurant_auto_hire: boolean;
+  restaurant_auto_use_takeout: boolean;
+  restaurant_event_claim: boolean;
+  restaurant_check_minutes: number;
+  restaurant_restock_threshold_percent: number;
 }
 
 export interface IntervalConfig {

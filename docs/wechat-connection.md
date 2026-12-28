@@ -4,8 +4,8 @@
 
 机器人只支持微信端，平台固定为 `wx`。QQ 平台、QQ 登录、QQ TSDK、QQ 会员/SVIP、QQ 好友 GID 同步和 QQ 本地资源缓存均已移除。
 
-- 客户端版本：`1.18.3.29_20261223`（微信第 99 版小游戏包）。
-- TSDK：`v3.9.0.1798110183`，`core/src/utils/tsdk-wx.wasm`，160,949 bytes，SHA-256 `1e4294c22c8944ac2adf245acfc73636caa36d4edf463b0f92def736989c4aa6`。
+- 客户端版本：`1.19.0.2_20261228`（微信第 100 版小游戏包）。
+- TSDK：`v3.9.0.1798375661`，`core/src/utils/tsdk-wx.wasm`，161,005 bytes，SHA-256 `ab251328dbf0e232e14bff51a40e8d8b6471ecb86974142de5977018ee9365fa`。
 - 小程序 App ID：`wx5306c5978fdb76e4`。
 - 登录版本读取 `CONFIG.wxClientVersion`；旧 `clientVersion` 字段仅作兼容保留，不参与微信连接版本选择。
 - 系统设置中不再提供平台选择和 QQ 客户端版本输入；旧 QQ 账号会从账号列表过滤。

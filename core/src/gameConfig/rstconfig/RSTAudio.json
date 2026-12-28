@@ -1,0 +1,188 @@
+[
+  {
+    "id": 31301001,
+    "loop": 1,
+    "audio_container": "rstAudio/music/restaurant_music",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 31302001,
+    "loop": 2,
+    "audio_container": "rstAudio/music/restaurant_friend_music",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 51301001,
+    "loop": 1,
+    "audio_container": "rstAudio/sfx/amb_restaurant_base_001",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 11301001,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_ui_click",
+    "load_bundle": "mainscene"
+  },
+  {
+    "id": 11301002,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_ue_idcard",
+    "load_bundle": "mainscene"
+  },
+  {
+    "id": 11301003,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_ui_expand_panel_open_001",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 11301004,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_ui_expand_panel_close_001",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 11301005,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_ui_intowarehouse",
+    "load_bundle": "mainscene"
+  },
+  {
+    "id": 11303006,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_ui_cropfly",
+    "load_bundle": "mainscene"
+  },
+  {
+    "id": 11303007,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_coin_get_001",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 11303008,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_ui_levelstar_get",
+    "load_bundle": "mainscene"
+  },
+  {
+    "id": 11302001,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_ui_interface_open",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 11302002,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_ui_interface_close",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 11302003,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_ui_windowwarehouse_open",
+    "load_bundle": "mainscene"
+  },
+  {
+    "id": 11302004,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_ui_windowwarehouse_close",
+    "load_bundle": "mainscene"
+  },
+  {
+    "id": 11304001,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_ui_levelup",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 11304002,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_ui_windowhandbook_levelup",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 21301001,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_ui_itemget",
+    "load_bundle": "mainscene"
+  },
+  {
+    "id": 21302001,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_furniture_placement",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 21302002,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_decoration_routine_confirm",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 21302003,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_building_expansion",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 21303001,
+    "loop": 0,
+    "audio_container": "audio/sfx/sfx_act_spray",
+    "load_bundle": "mainscene"
+  },
+  {
+    "id": 21303002,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_clock_speed_up",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 21303003,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_rest_prop_takeout_plane_001",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 21303004,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_flower_basket_click",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 21303005,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_flower_basket_remove",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 21303006,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_rub_rice",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 21303007,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_rub_rice_success",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 21303008,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_rub_rice_fail",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 21303009,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_rub_rice_stop",
+    "load_bundle": "audio"
+  },
+  {
+    "id": 41306001,
+    "loop": 0,
+    "audio_container": "rstAudio/sfx/sfx_rest_opening_full_001",
+    "load_bundle": "audio"
+  }
+]

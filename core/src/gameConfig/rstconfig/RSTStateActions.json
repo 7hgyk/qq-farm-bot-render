@@ -1,0 +1,742 @@
+[
+  {
+    "id": 101,
+    "desc": "厨师：空闲（CookIdle）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 102,
+    "desc": "厨师：制作中（CookCooking）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"makeB\",\"2\":\"makeF\",\"3\":\"makeF\",\"4\":\"makeB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 103,
+    "desc": "厨师：留灶（CookHolding）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 201,
+    "desc": "顾客：等位（CustomerQueue），已废弃",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 202,
+    "desc": "顾客：前往座位（CustomerToSeat）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 203,
+    "desc": "顾客：已入座等待上菜（CustomerWaitDish）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"sitB\",\"2\":\"sitF\",\"3\":\"sitF\",\"4\":\"sitB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 204,
+    "desc": "顾客：用餐中（CustomerEating）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"eatB\",\"2\":\"eatF\",\"3\":\"eatF\",\"4\":\"eatB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 205,
+    "desc": "顾客：等待收款（CustomerWaitPay）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"sitB\",\"2\":\"sitF\",\"3\":\"sitF\",\"4\":\"sitB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 206,
+    "desc": "顾客：走向店门（CustomerToExit）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 207,
+    "desc": "顾客：排队超时离店（CustomerQueueTimeout），已废弃",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 208,
+    "desc": "顾客：等菜超时离店（CustomerWaitDishTimeout）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 209,
+    "desc": "顾客：售罄离店（CustomerSoldOutLeave）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 210,
+    "desc": "顾客：收款完成离店（CustomerPaidLeave）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 211,
+    "desc": "顾客：从出生点走向餐厅入口点（CustomerToEntry）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 212,
+    "desc": "顾客：顾客：餐厅满座，从入口点离店（CustomerFullLeave）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 213,
+    "desc": "顾客：顾客：进店随机拒绝，从入口点离店（CustomerFullLeave）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 214,
+    "desc": "顾客：顾客：排队点站立",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 215,
+    "desc": "顾客：顾客：进入排队点",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 216,
+    "desc": "顾客：顾客：无法寻路离店",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 301,
+    "desc": "服务员：空闲（WaiterIdle）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 302,
+    "desc": "服务员：走向出餐台（WaiterToCounter）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 303,
+    "desc": "服务员：取餐（WaiterPickup）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"foodB\",\"2\":\"foodF\",\"3\":\"foodF\",\"4\":\"foodB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 304,
+    "desc": "服务员：走向餐桌（WaiterToTable，空手）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true,
+    "condition": "{\"carry\":0}"
+  },
+  {
+    "id": 305,
+    "desc": "服务员：上菜（WaiterServe）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"foodB\",\"2\":\"foodF\",\"3\":\"foodF\",\"4\":\"foodB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 306,
+    "desc": "服务员：收款（WaiterCollect）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"poseB\",\"2\":\"poseF\",\"3\":\"poseF\",\"4\":\"poseB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 307,
+    "desc": "服务员：服务完成返回待命点（WaiterDone）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 801,
+    "desc": "表演顾客：街区表演行走",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 802,
+    "desc": "表演顾客：街区表演站立停顿",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 803,
+    "desc": "表演顾客：街区表演结束，走向餐厅入口点",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 804,
+    "desc": "表演顾客：餐厅闲逛行走",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 805,
+    "desc": "表演顾客：餐厅闲逛停顿",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 806,
+    "desc": "表演顾客：闲逛结束离店",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 807,
+    "desc": "表演顾客：街区表演离场终态",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 1001,
+    "desc": "保安：巡逻行走（GuardWalk）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 1002,
+    "desc": "保安：站立停顿（GuardStand）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 1101,
+    "desc": "氛围顾客：街区行走",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 1102,
+    "desc": "氛围顾客：进店判定通过，走向餐厅预入口点",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 1103,
+    "desc": "氛围顾客：到达预入口点后走向餐厅入口点",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 1104,
+    "desc": "氛围顾客：入店后走向进店判定时敲定的店内待机点位",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 1105,
+    "desc": "氛围顾客：在待机点位上待机",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 1106,
+    "desc": "氛围顾客：店内离店（出口点 → 出口完成点分段走",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"walkB\",\"2\":\"walkF\",\"3\":\"walkF\",\"4\":\"walkB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 1107,
+    "desc": "氛围顾客：离场终态（走到离场口 / 无处可走的兜底点后进入，限时兜底销毁）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"idleB\",\"2\":\"idleF\",\"3\":\"idleF\",\"4\":\"idleB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true,\"forcePlay\":false}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true
+  },
+  {
+    "id": 2001,
+    "desc": "删除实体",
+    "actionType": 101,
+    "params": null,
+    "isLogic": true,
+    "isDebug": false,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 3041,
+    "desc": "服务员：走向餐桌（WaiterToTable，端着餐）",
+    "actionType": 3,
+    "params": "{\"aniNames\":{\"1\":\"foodB\",\"2\":\"foodF\",\"3\":\"foodF\",\"4\":\"foodB\"},\"scaleX\":{\"1\":1,\"2\":-1,\"3\":1,\"4\":-1},\"scaleY\":{\"1\":1,\"2\":1,\"3\":1,\"4\":1},\"loop\":true}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": true,
+    "condition": "{\"carry\":1}"
+  },
+  {
+    "id": 4021,
+    "desc": "灶台：按订单显示菜品（留灶时显示）",
+    "actionType": 4,
+    "params": "{\"mainAnchors\":[0],\"sideAnchors\":[]}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 4022,
+    "desc": "灶台：按订单显示菜品（制作中/空闲时清空）",
+    "actionType": 4,
+    "params": "{\"mainAnchors\":[],\"sideAnchors\":[]}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 5021,
+    "desc": "出餐台：按订单显示台上的成菜（台上为空时清空）",
+    "actionType": 4,
+    "params": "{\"mainAnchors\":[1],\"sideAnchors\":[2]}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 6021,
+    "desc": "座位（桌椅）：按订单显示餐桌上的菜（顾客用餐中的订单画在餐盘挂点，饭桌为空 / 已吃完时清空）",
+    "actionType": 4,
+    "params": "{\"mainAnchors\":[1],\"sideAnchors\":[2]}",
+    "isLogic": false,
+    "isDebug": false,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100101,
+    "desc": "调试文字 厨师：空闲（CookIdle）",
+    "actionType": 2,
+    "params": "{\"text\":\"厨师：空闲(101)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100102,
+    "desc": "调试文字 厨师：制作中（CookCooking）",
+    "actionType": 2,
+    "params": "{\"text\":\"厨师：制作中(102)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100103,
+    "desc": "调试文字 厨师：留灶（CookHolding）",
+    "actionType": 2,
+    "params": "{\"text\":\"厨师：留灶(103)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100104,
+    "desc": "调试文字 厨师：待分配（CookStandby）",
+    "actionType": 2,
+    "params": "{\"text\":\"厨师：待分配(104)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100201,
+    "desc": "调试文字 顾客：等位（CustomerQueue）",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：等位(201)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100202,
+    "desc": "调试文字 顾客：前往座位（CustomerToSeat）",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：前往座位(202)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100203,
+    "desc": "调试文字 顾客：已入座等待上菜（CustomerWaitDish）",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：已入座等待上菜(203)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100204,
+    "desc": "调试文字 顾客：用餐中（CustomerEating）",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：用餐中(204)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100205,
+    "desc": "调试文字 顾客：等待收款（CustomerWaitPay）",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：等待收款(205)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100206,
+    "desc": "调试文字 顾客：走向店门（CustomerToExit）",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：走向店门(206)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100207,
+    "desc": "调试文字 顾客：排队超时离店（CustomerQueueTimeout）",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：排队超时离店(207)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100208,
+    "desc": "调试文字 顾客：等菜超时离店（CustomerWaitDishTimeout）",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：等菜超时离店(208)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100209,
+    "desc": "调试文字 顾客：售罄离店（CustomerSoldOutLeave）",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：售罄离店(209)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100210,
+    "desc": "调试文字 顾客：收款完成离店（CustomerPaidLeave）",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：收款完成离店(210)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100211,
+    "desc": "调试文字 顾客：从出生点走向餐厅入口点（CustomerToEntry）",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：从出生点走向餐厅入口点（211）\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100212,
+    "desc": "调试文字 顾客：餐厅满座，从入口点离店（CustomerFullLeave）",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：餐厅满座，从入口点离店（212）\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100213,
+    "desc": "顾客：顾客：进店随机拒绝，从入口点离店（CustomerFullLeave）",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：随机入店拒绝离店(213)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100214,
+    "desc": "顾客：顾客：进入排队点",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：进入排队点(214)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100215,
+    "desc": "顾客：顾客：排队点站立",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：站立排队点(215)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100216,
+    "desc": "顾客：顾客：无法寻路离店",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：无法寻路离店(216)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100301,
+    "desc": "调试文字 服务员：空闲（WaiterIdle）",
+    "actionType": 2,
+    "params": "{\"text\":\"服务员：空闲(301)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100302,
+    "desc": "调试文字 服务员：走向出餐台（WaiterToCounter）",
+    "actionType": 2,
+    "params": "{\"text\":\"服务员：走向出餐台(302)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100303,
+    "desc": "调试文字 服务员：取餐（WaiterPickup）",
+    "actionType": 2,
+    "params": "{\"text\":\"服务员：取餐(303)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100304,
+    "desc": "调试文字 服务员：走向餐桌（WaiterToTable）",
+    "actionType": 2,
+    "params": "{\"text\":\"服务员：走向餐桌(304)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100305,
+    "desc": "调试文字 服务员：上菜（WaiterServe）",
+    "actionType": 2,
+    "params": "{\"text\":\"服务员：上菜(305)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100306,
+    "desc": "调试文字 服务员：收款（WaiterCollect）",
+    "actionType": 2,
+    "params": "{\"text\":\"服务员：收款(306)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100307,
+    "desc": "调试文字 服务员：服务完成返回待命点（WaiterDone）",
+    "actionType": 2,
+    "params": "{\"text\":\"服务员：服务完成返回待命点(307)\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100801,
+    "desc": "表演顾客：街区表演行走",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：街区表演行走\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100802,
+    "desc": "表演顾客：街区表演站立停顿",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：街区表演站立停顿\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100803,
+    "desc": "表演顾客：街区表演结束，走向餐厅入口点",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：街区表演结束，走向餐厅入口点\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100804,
+    "desc": "表演顾客：餐厅闲逛行走",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：餐厅闲逛行走\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100805,
+    "desc": "表演顾客：餐厅闲逛停顿",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：餐厅闲逛停顿\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100806,
+    "desc": "表演顾客：闲逛结束离店",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：闲逛结束离店\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  },
+  {
+    "id": 100807,
+    "desc": "表演顾客：街区表演离场终态",
+    "actionType": 2,
+    "params": "{\"text\":\"顾客：街区表演离场终态\"}",
+    "isLogic": false,
+    "isDebug": true,
+    "isDirectionTrigger": false
+  }
+]
