@@ -22,7 +22,7 @@ const studyBlocked = new Map<number, number>();
 const SWITCH_KEYS = [
     'restaurant_auto_orders', 'restaurant_auto_restock', 'restaurant_auto_research',
     'restaurant_auto_study', 'restaurant_auto_staff_claim', 'restaurant_auto_hire',
-    'restaurant_auto_use_takeout', 'restaurant_event_claim', 'restaurant_auto_tasks', 'restaurant_auto_daily_gift', 'restaurant_auto_build',
+    'restaurant_auto_use_takeout', 'restaurant_event_claim', 'restaurant_auto_tasks', 'restaurant_auto_daily_gift', 'restaurant_auto_build', 'restaurant_auto_skin',
 ];
 
 function enabled(key: string): boolean {
@@ -331,6 +331,37 @@ async function autoBuyFurniture(inventoryReply: any): Promise<number> {
     return 0;
 }
 
+
+async function autoApplyBestSkins(restaurant: any, inventoryReply: any): Promise<number> {
+    const layout = restaurant?.layout;
+    if (!layout?.layout_id) return 0;
+    const unlocked = new Set((inventoryReply?.skin_ids || []).map((id: any) => toNum(id)).filter(Boolean));
+    if (!unlocked.size) return 0;
+    const updated: any[] = [];
+    for (const item of (layout.furnitures || [])) {
+        const config = furnitureOf(item.item_id);
+        if (!config || !item.placement) continue;
+        const candidates = cfg.getRestaurantFurnitureSkins(config.id).filter((row: any) => unlocked.has(toNum(row.id)));
+        if (!candidates.length) continue;
+        const currentId = toNum(item.skin?.skin_id);
+        const best = candidates.reduce((a: any, b: any) => (toNum(b.score) > toNum(a.score) ? b : a), candidates.find((row: any) => toNum(row.id) === currentId) || candidates[0]);
+        if (toNum(best.id) === currentId) continue;
+        updated.push({
+            instance_id: toNum(item.instance_id), item_id: toNum(item.item_id), placement: item.placement,
+            skin: { skin_id: toNum(best.id) },
+        });
+    }
+    if (!updated.length) return 0;
+    try {
+        await execute('saveLayout', { layoutId: toNum(layout.layout_id), change: { updated }, name: String(layout.name || '') });
+        log('餐厅', `自动应用最高装扮分皮肤 x${updated.length}`, { module: 'restaurant', event: 'restaurant_build', result: 'ok', count: updated.length });
+        return updated.length;
+    } catch (error) {
+        noteError('自动换肤', error);
+        return 0;
+    }
+}
+
 async function autoBuild(restaurant: any, wallet: { balance: number }): Promise<number> {
     const level = toNum(restaurant?.profile?.level);
     const decorLevel = toNum(restaurant?.score?.decor_level);
@@ -505,6 +536,7 @@ async function run(): Promise<void> {
                     let inventoryReply: any = null;
                     try { inventoryReply = await execute('getBuildInventory'); } catch (error) { noteError('读取建筑库存', error); }
                     if (inventoryReply) {
+                        if (enabled('restaurant_auto_skin')) buildCount += await autoApplyBestSkins(restaurant, inventoryReply);
                         buildCount += await autoPlaceFurniture(restaurant, inventoryReply);
                         if (!buildCount && Date.now() >= placementBlockedUntil) {
                             const bought = await autoBuyFurniture(inventoryReply);

@@ -19,6 +19,12 @@ export interface RstDish {
     study_time_ms?: number;
     hint_cost?: string;
 }
+export interface RstFurnitureSkin {
+    id: number;
+    furniture_id: number;
+    isDisabled?: boolean;
+    score?: number;
+}
 export interface RstFurniture {
     id: number;
     furniture_type: string;

@@ -3,6 +3,7 @@ import dishRows from '../gameConfig/rstconfig/RSTRestaurantDish.json';
 import cuisineRows from '../gameConfig/rstconfig/RSTRestaurantCuisine.json';
 import levelRows from '../gameConfig/rstconfig/RSTRestaurantLevel.json';
 import furnitureRows from '../gameConfig/rstconfig/RSTRestaurantFurniture.json';
+import furnitureSkinRows from '../gameConfig/rstconfig/RSTRestaurantFurnitureSkin.json';
 import furnitureLevelRows from '../gameConfig/rstconfig/RSTRestaurantFurnitureLevel.json';
 import furnitureLevelNeedRows from '../gameConfig/rstconfig/RSTRestaurantFurnitureLevelNeed.json';
 import expansionRows from '../gameConfig/rstconfig/RSTRestaurantExpansion.json';
@@ -22,6 +23,7 @@ const dishes = dishRows as unknown as RstDish[];
 const cuisines = cuisineRows as unknown as Array<{ cuisine_id: number, name: string, initial_recipe_id: number, signature_recipe_ids: string, description: string, recommend_names: string }>;
 const levels = levelRows as unknown as Array<{ level: number, exp: number, employee_limit: number, base_wage_per_hour: number, equal_dining_time_ms?: number }>;
 const furniture = furnitureRows as unknown as RstFurniture[];
+const furnitureSkins = furnitureSkinRows as unknown as Array<{ id: number, furniture_id: number, isDisabled?: boolean, score?: number }>;
 const furnitureLevels = furnitureLevelRows as unknown as Array<{ furniture_type: string, level: number, score_gain: number, buff_ids?: string }>;
 const furnitureLevelNeeds = furnitureLevelNeedRows as unknown as RstFurnitureLevelNeed[];
 const expansions = expansionRows as unknown as RstExpansion[];
@@ -62,6 +64,9 @@ export function getRestaurantDishSlotRows() { return dishSlots; }
 export function getRestaurantItemUseConfigs() { return restaurantItemUses; }
 export function getRestaurantDishSlotCapacity(type: string, level: number): number {
     return dishSlots.find(row => row.slot_type === type && Number(row.restaurant_level) === Number(level))?.capacity || 0;
+}
+export function getRestaurantFurnitureSkins(furnitureId: number) {
+    return furnitureSkins.filter(row => Number(row.furniture_id) === Number(furnitureId) && !row.isDisabled);
 }
 export function getRestaurantFurnitureLevel(type: string, level: number) {
     return furnitureLevels.find(row => row.furniture_type === type && Number(row.level) === Number(level));

@@ -78,6 +78,7 @@ onMounted(() => { void load() })
             <BaseSwitch v-model="model.automation.restaurant_auto_tasks" label="自动领取餐厅成长/每日任务奖励" />
             <BaseSwitch v-model="model.automation.restaurant_auto_daily_gift" label="自动领取餐厅商城每日礼包" />
             <BaseSwitch v-model="model.automation.restaurant_auto_build" label="符合条件自动装修/扩建/家具升级" />
+            <BaseSwitch v-model="model.automation.restaurant_auto_skin" label="自动使用最高装扮分的已解锁家具皮肤" />
           </div>
           <div class="mt-4 grid gap-3 sm:grid-cols-2">
             <label class="flex flex-col gap-1 text-sm"><span>自动巡查间隔（秒，5–300）</span><input v-model.number="model.automation.restaurant_check_seconds" type="number" min="5" max="300" step="5" class="rounded border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"></label>

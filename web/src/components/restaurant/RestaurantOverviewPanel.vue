@@ -28,6 +28,9 @@ let timer: number | undefined
 function formatAssetCount(value: any) {
   return Number(value || 0).toLocaleString('zh-CN')
 }
+function assetIcon(id: number) {
+  return ({ 1034: 'i-fas-coins text-yellow-500', 1036: 'i-fas-ticket-alt text-emerald-500', 1035: 'i-fas-clock text-sky-500', 1004: 'i-fas-gem text-cyan-500' } as Record<number, string>)[Number(id)] || 'i-fas-coins text-amber-500'
+}
 const expPercent = computed(() => {
   const current = Number(profile.value.currentExp || 0)
   const next = Number(profile.value.nextExp || 0)
@@ -135,6 +138,7 @@ onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
           <div v-for="asset in assets" :key="asset.id" class="rounded-xl bg-gray-50 p-3 dark:bg-gray-800/50">
             <div class="flex items-center gap-2 text-xs text-gray-500">
               <img v-if="asset.image" :src="asset.image" class="h-5 w-5 object-contain" alt="">
+              <span v-else class="inline-flex h-5 w-5 items-center justify-center" :class="assetIcon(asset.id)" />
               <span>{{ asset.name || `货币 #${asset.id}` }}</span>
             </div>
             <div class="mt-1 text-xl font-bold" :title="String(asset.count)">{{ formatAssetCount(asset.count) }}</div>
