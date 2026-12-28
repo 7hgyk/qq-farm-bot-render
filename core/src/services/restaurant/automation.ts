@@ -204,7 +204,7 @@ async function claimGrowthFunds(): Promise<number> {
             if (!(tier?.claimable === true || state === 2)) continue;
             try {
                 await rpcActivity('Operate', 'OperateRequest', 'OperateReply', {
-                    id, cmd: 76, growth_fund_claim: { tier_id: toNum(tier.tier_id), group_id: toNum(tier.group_id) },
+                    id, cmd: 76, growth_fund_claim: { tier_id: toNum(tier.tier_id) },
                 });
                 total++;
             } catch (error) { noteError('成长基金领奖', error); }
