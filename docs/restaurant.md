@@ -46,11 +46,20 @@
 | `restaurant_auto_research` | 开启 | 优先研发无等待中的可研发菜品，并检查美食金币余额 |
 | `restaurant_auto_study` | 开启 | 无进行中的偷师时，从可偷师好友中派遣；完成档位尝试结算并召回 |
 | `restaurant_auto_staff_claim` | 开启 | 领取已结算的兼职工资 |
-| `restaurant_auto_hire` | 关闭 | 自动雇佣空闲候选，需消耗资源，默认不开启 |
-| `restaurant_auto_use_takeout` | 关闭 | 自动使用背包中的餐厅外卖道具 |
+| `restaurant_auto_hire` | 开启 | 自动雇佣空闲候选，优先好友，需消耗资源 |
+| `restaurant_auto_use_takeout` | 开启 | 自动使用背包中的餐厅外卖奖励 |
 | `restaurant_event_claim` | 开启 | 自动领取活动任务、累计档位、成长基金和餐厅相聚邀请奖励 |
+| `restaurant_auto_tasks` | 开启 | 自动领取餐厅任务面板的成长任务和每日任务奖励 |
+| `restaurant_auto_daily_gift` | 开启 | 自动领取餐厅商城（礼包商店）的每日免费礼包 |
+| `restaurant_auto_build` | 开启 | 满足餐厅等级/装修等级且金币足够时自动扩建、升级家具 |
 | `restaurant_check_minutes` | 5 | 自动巡查间隔（1–60 分钟） |
 | `restaurant_restock_threshold_percent` | 20 | 补货阈值（1–100%） |
+
+任务与商城：
+
+- 餐厅任务面板使用 `TaskService.TaskInfo(global_scene_id=3)` 读取成长/每日任务，`ClaimTaskReward` 领取；页面路径 `/restaurant/tasks`。
+- 餐厅每日礼包来自 `MallService.GetMallListBySlotType(slot_type=8, global_scene_id=3)` 的免费商品，使用 `MallService.Purchase` 领取每日福利；分享专属礼包不会自动操作。
+- 自动装修读取 `RSTRestaurantExpansion` 与 `RSTRestaurantFurnitureLevelNeed`，在条件、1034 美食金币足够时尝试扩建或升级家具。
 
 活动领取操作：
 
@@ -58,4 +67,4 @@
 - 成长基金/爆单计划：`cmd=76`，selector `growth_fund_claim`。
 - 餐厅相聚/邀请礼：`cmd=110`，selector `invite_gift_claim_all`。
 
-自动任务通过 Worker 的统一调度器与农场、牧场互斥执行；每次巡查结束恢复原场景。所有购买、雇佣、研究和道具消耗都受上述开关控制，默认关闭会消耗资源较大的自动雇佣和外卖使用。
+自动任务通过 Worker 的统一调度器与农场、牧场互斥执行；每次巡查结束恢复原场景。餐厅概览底部有餐厅日志面板（默认筛选 `restaurant` 模块），可通过日志筛选查看任务、商城、装修和巡查记录。所有购买、雇佣、研究和道具消耗都受上述开关控制。

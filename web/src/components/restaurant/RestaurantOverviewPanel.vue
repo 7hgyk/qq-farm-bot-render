@@ -2,6 +2,7 @@
 import { NButton } from 'naive-ui/es/button'
 import { storeToRefs } from 'pinia'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import RunLogCard from '@/components/RunLogCard.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useRestaurantStore } from '@/stores/restaurant'
@@ -59,6 +60,14 @@ async function processOrders() {
   if (!place.length && !checkout.length) { toast.info('当前没有需要上菜或结账的订单'); return }
   await run('processOrders', { orders: place, checkoutOrderIds: checkout, timestamp: now.value }, `已处理 ${place.length + checkout.length} 个订单`)
 }
+async function claimDailyGift() {
+  if (!currentAccountId.value) return
+  try {
+    const n = await restaurantStore.operate(currentAccountId.value, 'claimDailyGift', {})
+    toast.success(Number(n) ? `已领取 ${n} 个每日礼包` : '今日每日礼包已领取或暂未开放')
+    await load()
+  } catch { toast.error(restaurantStore.error || '领取每日礼包失败') }
+}
 async function claimEvents() {
   if (!currentAccountId.value) return
   try {
@@ -95,6 +104,7 @@ onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
           <div class="flex flex-wrap gap-2">
             <NButton size="small" :loading="loadingPage === 'overview'" @click="load()"><span class="i-carbon-renew" />刷新</NButton>
             <NButton size="small" @click="claimEvents"><span class="i-carbon-gift" />领取活动奖励</NButton>
+            <NButton size="small" @click="claimDailyGift"><span class="i-carbon-gift" />每日礼包</NButton>
             <NButton size="small" :disabled="busy" @click="run('restockDish', { all: true }, '已请求补货')"><span class="i-carbon-refresh" />一键补货</NButton>
             <NButton size="small" type="primary" :disabled="busy" @click="processOrders"><span class="i-carbon-restaurant" />上菜 / 结账</NButton>
           </div>
@@ -165,6 +175,7 @@ onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
           </div>
         </section>
       </template>
+      <RunLogCard module="restaurant" />
     </template>
   </div>
 </template>

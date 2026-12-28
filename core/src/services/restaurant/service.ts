@@ -7,6 +7,7 @@ const { sendMsgAsync, getUserState } = require('../../utils/network');
 const warehouse = require('../warehouse');
 const cfg = require('../../config/restaurantConfig');
 const { getItemById, getItemImageById } = require('../../config/gameConfig');
+const tasksService = require('./tasks');
 
 const R = (name: string) => types[`Rst${name}`];
 const plain = (name: string, value: any) => {
@@ -349,6 +350,7 @@ async function getPage(page: string): Promise<any> {
             case 'study': return getStudyData();
             case 'events': return getEventsData();
             case 'items': return { items: await getUsableItems() };
+            case 'tasks': return tasksService.getTasksData();
             default: throw Object.assign(new Error('未知餐厅页面'), { code: 'INVALID_PAGE' });
         }
     });

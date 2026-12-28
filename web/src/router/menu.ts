@@ -90,6 +90,7 @@ export const ranchMenuRoutes: MenuItem[] = [
 
 export const restaurantMenuRoutes: MenuItem[] = [
   { path: 'restaurant', name: 'restaurant-dashboard', label: '概览', icon: 'i-carbon-dashboard', component: () => import('@/components/restaurant/RestaurantOverviewPanel.vue'), meta: { gameSpace: 'restaurant' } },
+  { path: 'restaurant/tasks', name: 'restaurant-tasks', label: '任务', icon: 'i-carbon-task', component: () => import('@/components/restaurant/RestaurantTasksPanel.vue'), meta: { gameSpace: 'restaurant' } },
   { path: 'restaurant/recipes', name: 'restaurant-recipes', label: '菜谱', icon: 'i-carbon-book', component: () => import('@/components/restaurant/RestaurantRecipesPanel.vue'), meta: { gameSpace: 'restaurant' } },
   { path: 'restaurant/staff', name: 'restaurant-staff', label: '工作', icon: 'i-carbon-user-multiple', component: () => import('@/components/restaurant/RestaurantStaffPanel.vue'), meta: { gameSpace: 'restaurant' } },
   { path: 'restaurant/build', name: 'restaurant-build', label: '装修', icon: 'i-carbon-building', component: () => import('@/components/restaurant/RestaurantBuildPanel.vue'), meta: { gameSpace: 'restaurant' } },

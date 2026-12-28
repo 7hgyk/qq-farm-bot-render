@@ -7,6 +7,8 @@ const { execute, executeActivity } = require('./actions');
 const service = require('./service');
 const warehouse = require('../warehouse');
 const cfg = require('../../config/restaurantConfig');
+const tasks = require('./tasks');
+const mall = require('./mall');
 
 let nextCheckAt = 0;
 let lastRunAt = 0;
@@ -15,7 +17,7 @@ const blockedResearch = new Map<number, number>();
 const SWITCH_KEYS = [
     'restaurant_auto_orders', 'restaurant_auto_restock', 'restaurant_auto_research',
     'restaurant_auto_study', 'restaurant_auto_staff_claim', 'restaurant_auto_hire',
-    'restaurant_auto_use_takeout', 'restaurant_event_claim',
+    'restaurant_auto_use_takeout', 'restaurant_event_claim', 'restaurant_auto_tasks', 'restaurant_auto_daily_gift', 'restaurant_auto_build',
 ];
 
 function enabled(key: string): boolean {
@@ -169,7 +171,8 @@ async function autoHire(): Promise<number> {
     if (toNum(worker.max_staffs) > 0 && staffs.length >= toNum(worker.max_staffs)) return 0;
     const reply = await execute('getStaffCandidates', {});
     const candidates = Array.isArray(reply?.candidates) ? reply.candidates : [];
-    const candidate = candidates.find((row: any) => toNum(row.state) === 1 && toNum(row.target?.gid) > 0 && (row.hire_costs || []).length);
+    const available = candidates.filter((row: any) => toNum(row.state) === 1 && toNum(row.target?.gid) > 0 && (row.hire_costs || []).length);
+    const candidate = available.find((row: any) => toNum(row.target?.source) === 2) || available[0];
     if (!candidate) return 0;
     const target = {
         source: toNum(candidate.target?.source) || 1,
@@ -185,10 +188,71 @@ async function autoHire(): Promise<number> {
 
 async function autoUseTakeout(): Promise<number> {
     const items = await service.getUsableItems();
-    const usable = items.find((row: any) => row.effect === '餐厅外卖' && toNum(row.count) > 0);
-    if (!usable) return 0;
-    await execute('useItem', { itemId: usable.itemId, count: 1 });
-    return 1;
+    let used = 0;
+    for (const usable of items) {
+        if (usable.effect !== '餐厅外卖' || toNum(usable.count) <= 0) continue;
+        try {
+            await execute('useItem', { itemId: usable.itemId, count: toNum(usable.count) });
+            used++;
+        } catch (error) { noteError('使用外卖道具', error); }
+    }
+    return used;
+}
+
+async function getItemBalance(itemId: number): Promise<number> {
+    try {
+        const bag = await warehouse.getBag();
+        return warehouse.getBagItems(bag).filter((item: any) => toNum(item.id) === itemId)
+            .reduce((sum: number, item: any) => sum + toNum(item.count), 0);
+    } catch { return 0; }
+}
+
+function conditionMet(cond: string | undefined, level: number, decorLevel: number): boolean {
+    const parsed = cfg.parseRestaurantCondition(cond);
+    return (!parsed.restaurantLevel || level >= parsed.restaurantLevel)
+        && (!parsed.decorLevel || decorLevel >= parsed.decorLevel);
+}
+
+async function autoBuild(restaurant: any): Promise<number> {
+    const level = toNum(restaurant?.profile?.level);
+    const decorLevel = toNum(restaurant?.score?.decor_level);
+    const balance = await getItemBalance(1034);
+    const expansion = restaurant?.expansion || {};
+    const nextExpansion = cfg.getRestaurantExpansion(toNum(expansion.count) + 1);
+    if (nextExpansion && conditionMet(nextExpansion.conds, level, decorLevel)) {
+        const cost = cfg.parseRestaurantCosts(nextExpansion.items).find((row: any) => row.id === 1034)?.count || 0;
+        if (cost <= balance) {
+            const size = Math.max(1, toNum(nextExpansion.size) || 1);
+            for (const cells of [{ xCells: size, yCells: 0 }, { xCells: 0, yCells: size }]) {
+                try {
+                    await execute('expandLayout', cells);
+                    log('餐厅', `自动扩建餐厅 ×${size}`, { module: 'restaurant', event: 'restaurant_build', result: 'ok' });
+                    return 1;
+                } catch {}
+            }
+        }
+    }
+    const furnitures = Array.isArray(restaurant?.layout?.furnitures) ? restaurant.layout.furnitures : [];
+    for (const item of furnitures) {
+        const config = cfg.getRestaurantFurniture(toNum(item.item_id));
+        if (!config) continue;
+        const currentLevel = toNum(item.level) || 1;
+        const nextLevel = currentLevel + 1;
+        if (!cfg.getRestaurantFurnitureLevel(config.furniture_type, nextLevel)) continue;
+        const sameType = furnitures.filter((other: any) => cfg.getRestaurantFurniture(toNum(other.item_id))?.furniture_type === config.furniture_type);
+        const upgraded = sameType.filter((other: any) => toNum(other.level) >= nextLevel).length;
+        const needs = cfg.getRestaurantFurnitureUpgradeNeeds(config.furniture_type, nextLevel);
+        const need = needs.find((row: any) => toNum(row.count) === upgraded + 1) || needs[upgraded] || needs[0];
+        if (!need || !conditionMet(need.cond, level, decorLevel)) continue;
+        const cost = cfg.parseRestaurantCosts(need.items_need).find((row: any) => row.id === 1034)?.count || 0;
+        if (cost > balance) continue;
+        try {
+            await execute('upgradeFurniture', { instanceId: toNum(item.instance_id) });
+            log('餐厅', `自动升级家具 ${config.furniture_type} Lv.${currentLevel}→${nextLevel}`, { module: 'restaurant', event: 'restaurant_build', result: 'ok' });
+            return 1;
+        } catch {}
+    }
+    return 0;
 }
 
 async function claimGrowthFunds(): Promise<number> {
@@ -306,6 +370,15 @@ async function run(): Promise<void> {
             }
             if (enabled('restaurant_event_claim')) {
                 try { const n = await claimEvents(); if (n) actions.push(`活动领奖${n}`); } catch (error) { noteError('活动领奖', error); }
+            }
+            if (enabled('restaurant_auto_tasks')) {
+                try { const n = await tasks.claimAll(); if (n) actions.push(`任务领奖${n}`); } catch (error) { noteError('任务领奖', error); }
+            }
+            if (enabled('restaurant_auto_daily_gift')) {
+                try { const n = await mall.claimDailyGift(); if (n) actions.push(`每日礼包${n}`); } catch (error) { noteError('每日礼包', error); }
+            }
+            if (enabled('restaurant_auto_build')) {
+                try { const n = await autoBuild(restaurant); if (n) actions.push(`装修推进${n}`); } catch (error) { noteError('自动装修', error); }
             }
             if (actions.length) log('餐厅', `自动处理：${actions.join('，')}`, { module: 'restaurant', event: 'restaurant_auto', result: 'ok' });
         });

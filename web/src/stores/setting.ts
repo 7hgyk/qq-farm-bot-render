@@ -79,6 +79,9 @@ export interface AutomationConfig {
   restaurant_auto_hire?: boolean
   restaurant_auto_use_takeout?: boolean
   restaurant_event_claim?: boolean
+  restaurant_auto_tasks?: boolean
+  restaurant_auto_daily_gift?: boolean
+  restaurant_auto_build?: boolean
   restaurant_check_minutes?: number
   restaurant_restock_threshold_percent?: number
   travel_auto_enabled?: boolean

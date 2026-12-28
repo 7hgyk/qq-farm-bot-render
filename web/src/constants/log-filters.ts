@@ -14,6 +14,7 @@ export const LOG_MODULES: LogFilterOption[] = [
   { label: '所有模块', value: '' },
   { label: '农场', value: 'farm' },
   { label: '牧场', value: 'ranch' },
+  { label: '餐厅', value: 'restaurant' },
   { label: '任务', value: 'task' },
   { label: '系统', value: 'system' },
 ]
@@ -30,6 +31,12 @@ export const SUBMODULES_BY_PARENT: Record<string, LogFilterOption[]> = {
     { label: '所有子模块', value: '' },
     { label: '好友', value: 'friend' },
     { label: '仓库', value: 'warehouse' },
+  ],
+  restaurant: [
+    { label: '所有子模块', value: '' },
+    { label: '任务', value: 'task' },
+    { label: '商城', value: 'mall' },
+    { label: '装修', value: 'build' },
   ],
 }
 
@@ -49,12 +56,16 @@ export const SUBMODULE_EVENTS: Record<string, string[]> = {
   'farm:land': ['farm_cycle', 'plant_seed', '土地推送通知', '种植种子', '农场循环', '铲除植物', '收获后状态分类'],
   'ranch:friend': ['ranch_cleanFriend', 'ranch_steal', 'ranch_produceFriend', '好友牧场清理', '牧场产物偷取'],
   'ranch:warehouse': ['ranch_sell', 'ranch_feed', '出售牧场产物', '牧场罐头喂养'],
+  'restaurant:task': ['restaurant_task_claim', '餐厅任务'],
+  'restaurant:mall': ['restaurant_daily_gift', '餐厅每日礼包'],
+  'restaurant:build': ['restaurant_build', '餐厅装修'],
 }
 
 // 一级模块 -> 后端 module 参数（逗号分隔支持多选）；农场需含降级为子模块的 friend/warehouse
 export const PARENT_MODULE_QUERY: Record<string, string> = {
   farm: 'farm,friend,warehouse',
   ranch: 'ranch',
+  restaurant: 'restaurant',
   task: 'task',
   system: 'system',
 }
@@ -114,6 +125,15 @@ export const LOG_EVENTS: LogFilterOption[] = [
   { label: '牧场任务', value: 'ranch_task_claim' },
   { label: '牧场分享礼包', value: 'ranch_daily_share' },
   { label: '牧场每日福利', value: 'ranch_daily_benefit' },
+  { label: '餐厅自动巡查', value: 'restaurant_auto' },
+  { label: '餐厅上菜', value: 'restaurant_orders' },
+  { label: '餐厅补货', value: 'restaurant_restock' },
+  { label: '餐厅研发', value: 'restaurant_research' },
+  { label: '餐厅偷师', value: 'restaurant_study' },
+  { label: '餐厅任务', value: 'restaurant_task_claim' },
+  { label: '餐厅每日礼包', value: 'restaurant_daily_gift' },
+  { label: '餐厅装修', value: 'restaurant_build' },
+  { label: '餐厅活动', value: 'restaurant_event_claim' },
 ]
 
 export const LOG_LEVELS: LogFilterOption[] = [

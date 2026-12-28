@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import api, { getApiErrorMessage } from '@/api'
 
-export type RestaurantPage = 'overview' | 'recipes' | 'staff' | 'build' | 'study' | 'events' | 'items'
+export type RestaurantPage = 'overview' | 'tasks' | 'recipes' | 'staff' | 'build' | 'study' | 'events' | 'items'
 
 export const useRestaurantStore = defineStore('restaurant', () => {
   const pages = ref<Record<string, any>>({})
