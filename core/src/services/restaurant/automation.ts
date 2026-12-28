@@ -13,6 +13,9 @@ const mall = require('./mall');
 
 let nextCheckAt = 0;
 let lastRunAt = 0;
+let busyUntil = 0;
+let busyLoggedAt = 0;
+let placementBlockedUntil = 0;
 const blockedResearch = new Map<number, number>();
 const studyBlocked = new Map<number, number>();
 
@@ -38,7 +41,20 @@ function nextRunAt(): number {
     return nextCheckAt || 0;
 }
 
+function isBusyError(error: any): boolean {
+    const text = String(error?.message || error || '');
+    return text.includes('1020002') || text.includes('网络繁忙') || text.includes('请稍候再试');
+}
+
 function noteError(label: string, error: any): void {
+    if (isBusyError(error)) {
+        busyUntil = Math.max(busyUntil, Date.now() + 30_000);
+        if (Date.now() - busyLoggedAt > 60_000) {
+            busyLoggedAt = Date.now();
+            log('餐厅', '游戏服务器繁忙，暂停餐厅操作 30 秒', { module: 'restaurant', event: 'restaurant_auto', result: 'warn' });
+        }
+        return;
+    }
     log('餐厅', `${label}失败：${error?.message || error}`, { module: 'restaurant', event: label, result: 'error' });
 }
 
@@ -246,13 +262,13 @@ function schemeTablePositions(): Array<{ x: number, y: number, direction: number
     return out.sort((a, b) => a.y - b.y || a.x - b.x);
 }
 
-async function autoPlaceFurniture(): Promise<number> {
-    const builder = await service.getBuilderRaw();
-    const layout = builder?.layout?.layout;
+async function autoPlaceFurniture(restaurant: any, inventoryReply: any): Promise<number> {
+    if (Date.now() < placementBlockedUntil) return 0;
+    const layout = restaurant?.layout;
     if (!layout?.layout_id) return 0;
     const placed = Array.isArray(layout.furnitures) ? layout.furnitures : [];
     const placedIds = new Set(placed.map((row: any) => toNum(row.instance_id)));
-    const inventory = Array.isArray(builder?.inventory?.furnitures) ? builder.inventory.furnitures : [];
+    const inventory = Array.isArray(inventoryReply?.furnitures) ? inventoryReply.furnitures : [];
     const candidate = inventory.find((row: any) => {
         if (!row || placedIds.has(toNum(row.instance_id))) return false;
         const config = furnitureOf(row.item_id);
@@ -263,11 +279,13 @@ async function autoPlaceFurniture(): Promise<number> {
     const existing = placed.find((row: any) => furnitureOf(row.item_id)?.furniture_type === '桌椅')?.placement;
     const zoneId = toNum(existing?.zone_id) || 102;
     const direction = toNum(existing?.direction) || 2;
-    for (const pos of schemeTablePositions()) {
+    let attempts = 0;
+    for (const pos of schemeTablePositions().slice(0, 4)) {
         const key = `${pos.x}:${pos.y}`;
         if (occupied.has(key)) continue;
-        const directions = [...new Set([pos.direction, direction, 2, 4])].filter(value => Number.isFinite(value));
+        const directions = [...new Set([pos.direction, direction])].filter(value => Number.isFinite(value));
         for (const dir of directions) {
+            if (++attempts > 6) return 0;
             const change = {
                 added: [{
                     instance_id: toNum(candidate.instance_id),
@@ -279,16 +297,18 @@ async function autoPlaceFurniture(): Promise<number> {
                 await execute('saveLayout', { layoutId: toNum(layout.layout_id), change, name: String(layout.name || '') });
                 log('餐厅', `自动摆放桌椅 (${pos.x},${pos.y})`, { module: 'restaurant', event: 'restaurant_build', result: 'ok' });
                 return 1;
-            } catch {}
+            } catch (error) {
+                if (isBusyError(error)) { noteError('自动摆放', error); return 0; }
+            }
         }
     }
+    placementBlockedUntil = Date.now() + 10 * 60_000;
+    log('餐厅', '自动摆放未找到服务端接受的桌位，10 分钟后再试', { module: 'restaurant', event: 'restaurant_build', result: 'none' });
     return 0;
 }
 
-
-async function autoBuyFurniture(): Promise<number> {
-    const builder = await service.getBuilderRaw();
-    const goods = Array.isArray(builder?.inventory?.furniture_goods) ? builder.inventory.furniture_goods : [];
+async function autoBuyFurniture(inventoryReply: any): Promise<number> {
+    const goods = Array.isArray(inventoryReply?.furniture_goods) ? inventoryReply.furniture_goods : [];
     for (const row of goods) {
         if (!row || !row.unlocked || row.owned) continue;
         const id = toNum(row.id);
@@ -306,27 +326,28 @@ async function autoBuyFurniture(): Promise<number> {
             await mall.purchaseGoods(id, 1);
             log('餐厅', `自动购买桌椅 ${row.name || config.furniture_type}`, { module: 'restaurant', event: 'restaurant_build', result: 'ok', goodsId: id });
             return 1;
-        } catch (error) { noteError('购买家具', error); }
+        } catch (error) { noteError('购买家具', error); return 0; }
     }
     return 0;
 }
 
-async function autoBuild(restaurant: any): Promise<number> {
+async function autoBuild(restaurant: any, wallet: { balance: number }): Promise<number> {
     const level = toNum(restaurant?.profile?.level);
     const decorLevel = toNum(restaurant?.score?.decor_level);
-    const balance = await getItemBalance(1034);
     const expansion = restaurant?.expansion || {};
     const nextExpansion = cfg.getRestaurantExpansion(toNum(expansion.count) + 1);
     if (nextExpansion && conditionMet(nextExpansion.conds, level, decorLevel)) {
         const cost = cfg.parseRestaurantCosts(nextExpansion.items).find((row: any) => row.id === 1034)?.count || 0;
-        if (cost <= balance) {
+        if (cost <= wallet.balance) {
             const size = Math.max(1, toNum(nextExpansion.size) || 1);
             for (const cells of [{ xCells: size, yCells: 0 }, { xCells: 0, yCells: size }]) {
                 try {
                     await execute('expandLayout', cells);
+                    wallet.balance -= cost;
+                    restaurant.expansion = { ...(restaurant.expansion || {}), count: toNum(expansion.count) + 1 };
                     log('餐厅', `自动扩建餐厅 ×${size}`, { module: 'restaurant', event: 'restaurant_build', result: 'ok' });
                     return 1;
-                } catch {}
+                } catch (error) { if (isBusyError(error)) { noteError('自动扩建', error); return 0; } }
             }
         }
     }
@@ -343,12 +364,14 @@ async function autoBuild(restaurant: any): Promise<number> {
         const need = needs.find((row: any) => toNum(row.count) === upgraded + 1) || needs[upgraded] || needs[0];
         if (!need || !conditionMet(need.cond, level, decorLevel)) continue;
         const cost = cfg.parseRestaurantCosts(need.items_need).find((row: any) => row.id === 1034)?.count || 0;
-        if (cost > balance) continue;
+        if (cost > wallet.balance) continue;
         try {
-            await execute('upgradeFurniture', { instanceId: toNum(item.instance_id) });
+            const reply: any = await execute('upgradeFurniture', { instanceId: toNum(item.instance_id) });
+            wallet.balance -= cost;
+            item.level = toNum(reply?.furniture?.level) || nextLevel;
             log('餐厅', `自动升级家具 ${config.furniture_type} Lv.${currentLevel}→${nextLevel}`, { module: 'restaurant', event: 'restaurant_build', result: 'ok' });
             return 1;
-        } catch {}
+        } catch (error) { if (isBusyError(error)) { noteError('自动升级家具', error); return 0; } }
     }
     return 0;
 }
@@ -436,6 +459,7 @@ async function claimEvents(): Promise<number> {
 
 async function run(): Promise<void> {
     if (getRoutineState().doneToday) return;
+    if (Date.now() < busyUntil) { nextCheckAt = busyUntil; return; }
     const auto: any = getAutomation();
     const seconds = Math.max(5, Math.min(300, Number(auto?.restaurant_check_seconds) || 10));
     nextCheckAt = Date.now() + seconds * 1000;
@@ -475,31 +499,43 @@ async function run(): Promise<void> {
             if (enabled('restaurant_auto_daily_gift')) {
                 try { const n = await mall.claimDailyGift(); if (n) actions.push(`每日礼包${n}`); } catch (error) { noteError('每日礼包', error); }
             }
-            if (enabled('restaurant_auto_build')) {
+            if (enabled('restaurant_auto_build') && Date.now() >= busyUntil) {
                 try {
                     let buildCount = 0;
-                    let purchased = 0;
-                    for (let round = 0; round < 20; round++) {
-                        let placed = await autoPlaceFurniture();
-                        if (!placed && purchased < 2) {
-                            const bought = await autoBuyFurniture();
-                            if (bought) { purchased += bought; placed = await autoPlaceFurniture(); }
+                    let inventoryReply: any = null;
+                    try { inventoryReply = await execute('getBuildInventory'); } catch (error) { noteError('读取建筑库存', error); }
+                    if (inventoryReply) {
+                        buildCount += await autoPlaceFurniture(restaurant, inventoryReply);
+                        if (!buildCount && Date.now() >= placementBlockedUntil) {
+                            const bought = await autoBuyFurniture(inventoryReply);
+                            if (bought) {
+                                buildCount += bought;
+                                try {
+                                    inventoryReply = await execute('getBuildInventory');
+                                    buildCount += await autoPlaceFurniture(restaurant, inventoryReply);
+                                } catch (error) { noteError('读取建筑库存', error); }
+                            }
                         }
-                        const latest = await execute('getRestaurant').then((reply: any) => reply?.restaurant || null).catch(() => null);
-                        if (!latest) break;
-                        const moved = await autoBuild(latest);
-                        if (!placed && !moved) break;
-                        buildCount += placed + moved;
+                    }
+                    const wallet = { balance: await getItemBalance(1034) };
+                    for (let round = 0; round < 6 && Date.now() >= busyUntil; round++) {
+                        const moved = await autoBuild(restaurant, wallet);
+                        if (!moved) break;
+                        buildCount += moved;
+                        await sleep(200);
                     }
                     if (buildCount) actions.push(`装修推进${buildCount}`);
                 } catch (error) { noteError('自动装修', error); }
             }
-            if (enabled('restaurant_auto_orders')) {
-                for (let round = 0; round < 4; round++) {
+            if (enabled('restaurant_auto_orders') && Date.now() >= busyUntil) {
+                for (let round = 0; round < 3 && Date.now() >= busyUntil; round++) {
                     await sleep(1500);
-                    const latest = await execute('getRestaurant').then((reply: any) => reply?.restaurant || null).catch(() => null);
-                    if (!latest) break;
-                    try { const n = await autoOrders(latest); if (n) actions.push(`上菜/结账${n}`); } catch (error) { noteError('上菜', error); }
+                    try {
+                        const latest = await execute('getRestaurant').then((reply: any) => reply?.restaurant || null);
+                        if (!latest) break;
+                        const n = await autoOrders(latest);
+                        if (n) actions.push(`上菜/结账${n}`);
+                    } catch (error) { noteError('上菜', error); }
                 }
             }
             if (actions.length) log('餐厅', `自动处理：${actions.join('，')}`, { module: 'restaurant', event: 'restaurant_auto', result: 'ok' });
