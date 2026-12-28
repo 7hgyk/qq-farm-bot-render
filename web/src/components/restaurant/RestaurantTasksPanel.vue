@@ -28,6 +28,7 @@ function taskState(task: any) {
   return claimable(task) ? '可领取' : '进行中'
 }
 function rewardText(task: any) { return (task.rewards || []).map((reward: any) => `${reward.name || `物品 #${reward.id}`}×${reward.count}`).join('、') || '无' }
+function shareText(task: any) { return Number(task.share_multiple) > 1 ? `分享 ${task.share_multiple} 倍奖励` : '' }
 
 async function load(force = true) { if (currentAccountId.value) await restaurantStore.load(currentAccountId.value, 'tasks', force) }
 async function claimAll() {
@@ -37,7 +38,7 @@ async function claimAll() {
 }
 async function claimOne(task: any) {
   if (!currentAccountId.value) return
-  try { await restaurantStore.operate(currentAccountId.value, 'claimTask', { taskId: Number(task.id), doShared: false }); toast.success(`已领取：${task.desc || task.id}`); await load() }
+  try { await restaurantStore.operate(currentAccountId.value, 'claimTask', { taskId: Number(task.id), doShared: Number(task.share_multiple) > 1 }); toast.success(`已领取：${task.desc || task.id}`); await load() }
   catch { toast.error(restaurantStore.error || '领取任务奖励失败') }
 }
 
@@ -63,7 +64,7 @@ onMounted(() => { void load() })
           <h4 class="mb-3 font-bold">成长任务</h4>
           <div class="space-y-2">
             <article v-for="task in growthTasks" :key="task.id" class="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
-              <div class="flex flex-wrap items-center justify-between gap-2"><strong>{{ task.desc || `任务 #${task.id}` }}</strong><span class="text-xs" :class="claimable(task) ? 'text-green-600' : 'text-gray-500'">{{ taskState(task) }}</span></div>
+              <div class="flex flex-wrap items-center justify-between gap-2"><strong>{{ task.desc || `任务 #${task.id}` }}</strong><span class="text-xs" :class="claimable(task) ? 'text-green-600' : 'text-gray-500'">{{ taskState(task) }}<template v-if="shareText(task)"> · {{ shareText(task) }}</template></span></div>
               <div class="mt-2 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"><div class="h-full rounded-full bg-amber-500" :style="{ width: `${task.total_progress ? Math.min(100, Number(task.progress) / Number(task.total_progress) * 100) : 0}%` }" /></div>
               <div class="mt-1 text-xs text-gray-500">{{ task.progress || 0 }} / {{ task.total_progress || 0 }} · 奖励 {{ rewardText(task) }}</div>
               <div class="mt-2"><NButton v-if="claimable(task)" size="tiny" type="primary" :disabled="busy" @click="claimOne(task)">领取</NButton></div>
@@ -74,7 +75,7 @@ onMounted(() => { void load() })
           <h4 class="mb-3 font-bold">每日任务</h4>
           <div class="space-y-2">
             <article v-for="task in dailyTasks" :key="task.id" class="rounded-xl border border-gray-200 p-3 dark:border-gray-700">
-              <div class="flex flex-wrap items-center justify-between gap-2"><strong>{{ task.desc || `任务 #${task.id}` }}</strong><span class="text-xs" :class="claimable(task) ? 'text-green-600' : 'text-gray-500'">{{ taskState(task) }}</span></div>
+              <div class="flex flex-wrap items-center justify-between gap-2"><strong>{{ task.desc || `任务 #${task.id}` }}</strong><span class="text-xs" :class="claimable(task) ? 'text-green-600' : 'text-gray-500'">{{ taskState(task) }}<template v-if="shareText(task)"> · {{ shareText(task) }}</template></span></div>
               <div class="mt-2 h-2 overflow-hidden rounded-full bg-gray-200 dark:bg-gray-700"><div class="h-full rounded-full bg-amber-500" :style="{ width: `${task.total_progress ? Math.min(100, Number(task.progress) / Number(task.total_progress) * 100) : 0}%` }" /></div>
               <div class="mt-1 text-xs text-gray-500">{{ task.progress || 0 }} / {{ task.total_progress || 0 }} · 奖励 {{ rewardText(task) }}</div>
               <div class="mt-2"><NButton v-if="claimable(task)" size="tiny" type="primary" :disabled="busy" @click="claimOne(task)">领取</NButton></div>

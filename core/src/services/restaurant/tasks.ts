@@ -68,9 +68,10 @@ async function claimAll(): Promise<number> {
             const id = toNum(task.id);
             attempted.add(id);
             try {
-                const result = await claimOne(id, false);
+                const useShare = toNum(task.share_multiple) > 1;
+                const result = await claimOne(id, useShare);
                 const rewardNames = (result?.items || []).map((item: any) => `${toNum(item.id)}×${toNum(item.count)}`).join('、');
-                log('餐厅', `领取任务奖励：${task.desc || id}${rewardNames ? ` → ${rewardNames}` : ''}`, {
+                log('餐厅', `领取任务奖励：${task.desc || id}${useShare ? `（分享 ${task.share_multiple} 倍）` : ''}${rewardNames ? ` → ${rewardNames}` : ''}`, {
                     module: 'restaurant', event: 'restaurant_task_claim', result: 'ok', taskId: id,
                 });
                 total++;
