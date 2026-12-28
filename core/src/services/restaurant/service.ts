@@ -100,18 +100,32 @@ async function getActivityTaskEvents(): Promise<any[]> {
     return taskEventsFromReply(reply);
 }
 
+function filterValidFriends(reply: any): any[] {
+    const blocked = new Set<number>();
+    for (const row of [...(reply?.blocked_players || []), ...(reply?.blocked_by_players || [])]) {
+        const gid = toNum(row?.gid);
+        if (gid > 0) blocked.add(gid);
+    }
+    return (reply?.game_friends || []).filter((friend: any) => {
+        const gid = toNum(friend?.gid);
+        return gid > 0 && !!friend?.open_id && !blocked.has(gid);
+    });
+}
+
 async function getFriendsRaw(): Promise<any[]> {
     const body = types.GetAllFriendsRequest.encode(types.GetAllFriendsRequest.create({ global_scene_id: 3 })).finish();
     const { body: replyBody } = await sendMsgAsync('gamepb.friendpb.FriendService', 'GetAll', body);
     const reply = types.GetAllFriendsReply.decode(replyBody);
-    return reply?.game_friends || [];
+    return filterValidFriends(reply);
 }
 
 async function getFriendsPlain(): Promise<any[]> {
     const body = types.GetAllFriendsRequest.encode(types.GetAllFriendsRequest.create({ global_scene_id: 3 })).finish();
     const { body: replyBody } = await sendMsgAsync('gamepb.friendpb.FriendService', 'GetAll', body);
     const reply = types.GetAllFriendsReply.decode(replyBody);
-    return types.GetAllFriendsReply.toObject(reply, { longs: Number, enums: Number, defaults: true, arrays: true, objects: true }).game_friends || [];
+    const valid = new Set(filterValidFriends(reply).map((friend: any) => toNum(friend.gid)));
+    const plain = types.GetAllFriendsReply.toObject(reply, { longs: Number, enums: Number, defaults: true, arrays: true, objects: true });
+    return (plain.game_friends || []).filter((friend: any) => valid.has(toNum(friend.gid)));
 }
 
 function levelInfo(level: number) {
@@ -280,13 +294,21 @@ async function getEventsData(): Promise<any> {
 async function getOverviewData(): Promise<any> {
     const restaurant = await getRestaurantRaw();
     if (!restaurant) return { exists: false, status: 0, serverTime: getServerTimeSec() };
-    const [recipe, employ, study, events, friends] = await Promise.all([
+    const [recipe, employ, study, events, friends, bag] = await Promise.all([
         safe(getRecipeRaw, null),
         safe(getEmployRaw, null),
         safe(getStudyRaw, null),
         safe(getActivityTaskEvents, []),
         safe(getFriendsPlain, []),
+        safe(() => warehouse.getBag(), null),
     ]);
+    const bagItems = bag ? warehouse.getBagItems(bag) : [];
+    const itemCount = (id: number) => bagItems.filter((item: any) => toNum(item.id) === id)
+        .reduce((sum: number, item: any) => sum + toNum(item.count), 0);
+    const assetIds = [1034, 1036, 1035, 1004];
+    const assets = assetIds.map(id => ({
+        id, name: String(getItemById(id)?.name || ''), count: itemCount(id), image: String(getItemImageById(id) || ''),
+    }));
     const profile = restaurant.profile || {};
     const level = toNum(profile.level);
     const r = plain('Restaurant', restaurant);
@@ -320,6 +342,7 @@ async function getOverviewData(): Promise<any> {
         friendsCount: friends.filter((friend: any) => friend.restaurant).length,
         dishes: dishCatalog(recipe || { recipes: {} }),
         staffs: plain('Restaurant', restaurant).staffs || [],
+        assets,
     };
 }
 

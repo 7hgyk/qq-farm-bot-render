@@ -52,14 +52,15 @@
 | `restaurant_auto_tasks` | 开启 | 自动领取餐厅任务面板的成长任务和每日任务奖励 |
 | `restaurant_auto_daily_gift` | 开启 | 自动领取餐厅商城（礼包商店）的每日免费礼包 |
 | `restaurant_auto_build` | 开启 | 满足餐厅等级/装修等级且金币足够时自动扩建、升级家具 |
-| `restaurant_check_minutes` | 5 | 自动巡查间隔（1–60 分钟） |
+| `restaurant_check_seconds` | 10 | 自动巡查间隔（5–300 秒），默认秒级轮询 |
 | `restaurant_restock_threshold_percent` | 20 | 补货阈值（1–100%） |
 
 任务与商城：
 
 - 餐厅任务面板使用 `TaskService.TaskInfo(global_scene_id=3)` 读取成长/每日任务，`ClaimTaskReward` 领取；页面路径 `/restaurant/tasks`。任务 `share_multiple > 1` 时自动传 `do_shared=true` 领取分享 1.5/2 倍奖励，手动领取同样生效。
 - 餐厅每日礼包来自 `MallService.GetMallListBySlotType(slot_type=8, global_scene_id=3)` 的免费商品，使用 `MallService.Purchase` 领取每日福利；分享专属礼包不会自动操作。
-- 自动装修读取 `RSTRestaurantExpansion` 与 `RSTRestaurantFurnitureLevelNeed`，在条件、1034 美食金币足够时尝试扩建或升级家具。
+- 自动装修读取 `RSTRestaurantExpansion` 与 `RSTRestaurantFurnitureLevelNeed`，在条件、1034 美食金币足够时尝试扩建或升级家具；仓库里有未摆放桌椅时按布局方案桌位自动摆放并保存布局。
+- 概览资产卡片从背包读取 1034 美食金币、1036 厨神券、1035 时钟、1004 钻石，样式与农场/牧场资产卡片一致。
 
 活动领取操作：
 
@@ -67,4 +68,4 @@
 - 成长基金/爆单计划：`cmd=76`，selector `growth_fund_claim`。
 - 餐厅相聚/邀请礼：`cmd=110`，selector `invite_gift_claim_all`。
 
-自动任务通过 Worker 的统一调度器与农场、牧场互斥执行；每次巡查结束恢复原场景。餐厅概览底部有餐厅日志面板（默认筛选 `restaurant` 模块），可通过日志筛选查看任务、商城、装修和巡查记录。所有购买、雇佣、研究和道具消耗都受上述开关控制。
+自动任务通过 Worker 的统一调度器与农场、牧场互斥执行；餐厅巡查会在场景内短暂停留轮询订单，再恢复原场景。餐厅概览底部有餐厅日志面板（默认筛选 `restaurant` 模块），可通过日志筛选查看任务、商城、装修和巡查记录。所有购买、雇佣、研究和道具消耗都受上述开关控制。

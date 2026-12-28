@@ -1,18 +1,20 @@
 export {};
 
 const { getAutomation } = require('../../models/store');
-const { getServerTimeSec, toNum, log } = require('../../utils/utils');
+const { getServerTimeSec, toNum, log, sleep } = require('../../utils/utils');
 const { inScene, rpcActivity } = require('./transport');
 const { execute, executeActivity } = require('./actions');
 const service = require('./service');
 const warehouse = require('../warehouse');
 const cfg = require('../../config/restaurantConfig');
+const { getShopGoodsById } = require('../../config/gameConfig');
 const tasks = require('./tasks');
 const mall = require('./mall');
 
 let nextCheckAt = 0;
 let lastRunAt = 0;
 const blockedResearch = new Map<number, number>();
+const studyBlocked = new Map<number, number>();
 
 const SWITCH_KEYS = [
     'restaurant_auto_orders', 'restaurant_auto_restock', 'restaurant_auto_research',
@@ -128,17 +130,25 @@ async function autoStudy(): Promise<string> {
         if (!friend?.restaurant?.study?.can_study) continue;
         const hostGid = toNum(friend.gid);
         if (!hostGid) continue;
+        if ((studyBlocked.get(hostGid) || 0) > Date.now()) continue;
         try {
             const reply = await execute('getStudyCandidates', { hostGid, hostType: 0 });
             const candidates = Array.isArray(reply?.candidates) ? reply.candidates : [];
-            const candidate = candidates.find((row: any) => toNum(row.dish_id) > 0
-                && toNum(row.total_proficiency) < toNum(row.proficiency_cap));
+            const candidate = candidates
+                .filter((row: any) => toNum(row.dish_id) > 0 && toNum(row.total_proficiency) < toNum(row.proficiency_cap))
+                .sort((a: any, b: any) => (toNum(b.proficiency_cap) - toNum(b.total_proficiency))
+                    - (toNum(a.proficiency_cap) - toNum(a.total_proficiency)))[0];
             if (!candidate) continue;
             await execute('dispatchStudy', { hostGid, dishId: toNum(candidate.dish_id), hostType: 0 });
             const dish = cfg.getRestaurantDish(toNum(candidate.dish_id));
             log('餐厅', `开始偷师 ${dish?.name || candidate.dish_id}（${friend.name || hostGid}）`, { module: 'restaurant', event: 'restaurant_study', result: 'ok' });
             return dish?.name || String(candidate.dish_id);
-        } catch (error) {
+        } catch (error: any) {
+            const message = String(error?.message || error || '');
+            if (message.includes('1054102') || message.includes('非双向好友') || message.includes('已拉黑')) {
+                studyBlocked.set(hostGid, Date.now() + 6 * 60 * 60_000);
+                continue;
+            }
             noteError('偷师', error);
         }
     }
@@ -213,6 +223,94 @@ function conditionMet(cond: string | undefined, level: number, decorLevel: numbe
         && (!parsed.decorLevel || decorLevel >= parsed.decorLevel);
 }
 
+function furnitureOf(itemId: any) {
+    const id = toNum(itemId);
+    const direct = cfg.getRestaurantFurniture(id);
+    if (direct) return direct;
+    return (cfg.furniture || []).find((row: any) => String(row.default_skins || '').split(';').includes(String(id)));
+}
+
+function schemeTablePositions(): Array<{ x: number, y: number, direction: number }> {
+    const seen = new Set<string>();
+    const out: Array<{ x: number, y: number, direction: number }> = [];
+    for (const scheme of cfg.layoutSchemes || []) {
+        for (const part of String(scheme.layout || '').split(';')) {
+            const [token, x, y, direction] = part.split(':').map(value => Number(value));
+            if (token !== 1 || !Number.isFinite(x) || !Number.isFinite(y)) continue;
+            const key = `${x}:${y}`;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push({ x, y, direction: Number.isFinite(direction) ? direction : 2 });
+        }
+    }
+    return out.sort((a, b) => a.y - b.y || a.x - b.x);
+}
+
+async function autoPlaceFurniture(): Promise<number> {
+    const builder = await service.getBuilderRaw();
+    const layout = builder?.layout?.layout;
+    if (!layout?.layout_id) return 0;
+    const placed = Array.isArray(layout.furnitures) ? layout.furnitures : [];
+    const placedIds = new Set(placed.map((row: any) => toNum(row.instance_id)));
+    const inventory = Array.isArray(builder?.inventory?.furnitures) ? builder.inventory.furnitures : [];
+    const candidate = inventory.find((row: any) => {
+        if (!row || placedIds.has(toNum(row.instance_id))) return false;
+        const config = furnitureOf(row.item_id);
+        return config?.furniture_type === '桌椅' && toNum(row.instance_id) > 0;
+    });
+    if (!candidate) return 0;
+    const occupied = new Set(placed.map((row: any) => `${toNum(row.placement?.position_x)}:${toNum(row.placement?.position_y)}`));
+    const existing = placed.find((row: any) => furnitureOf(row.item_id)?.furniture_type === '桌椅')?.placement;
+    const zoneId = toNum(existing?.zone_id) || 102;
+    const direction = toNum(existing?.direction) || 2;
+    for (const pos of schemeTablePositions()) {
+        const key = `${pos.x}:${pos.y}`;
+        if (occupied.has(key)) continue;
+        const directions = [...new Set([pos.direction, direction, 2, 4])].filter(value => Number.isFinite(value));
+        for (const dir of directions) {
+            const change = {
+                added: [{
+                    instance_id: toNum(candidate.instance_id),
+                    item_id: toNum(candidate.item_id),
+                    placement: { zone_id: zoneId, position_x: pos.x, position_y: pos.y, direction: dir },
+                }],
+            };
+            try {
+                await execute('saveLayout', { layoutId: toNum(layout.layout_id), change, name: String(layout.name || '') });
+                log('餐厅', `自动摆放桌椅 (${pos.x},${pos.y})`, { module: 'restaurant', event: 'restaurant_build', result: 'ok' });
+                return 1;
+            } catch {}
+        }
+    }
+    return 0;
+}
+
+
+async function autoBuyFurniture(): Promise<number> {
+    const builder = await service.getBuilderRaw();
+    const goods = Array.isArray(builder?.inventory?.furniture_goods) ? builder.inventory.furniture_goods : [];
+    for (const row of goods) {
+        if (!row || !row.unlocked || row.owned) continue;
+        const id = toNum(row.id);
+        if (!id) continue;
+        const config = furnitureOf(row.item_id);
+        if (config?.furniture_type !== '桌椅') continue;
+        if (toNum(row.limit_count) > 0 && toNum(row.bought_num) >= toNum(row.limit_count)) continue;
+        const shop = getShopGoodsById(id) || getShopGoodsById(toNum(row.item_id));
+        const priceId = toNum(shop?.price_id) || 1034;
+        const price = toNum(shop?.price_count) || toNum(row.price);
+        if (price <= 0) continue;
+        const balance = await getItemBalance(priceId);
+        if (balance < price) continue;
+        try {
+            await mall.purchaseGoods(id, 1);
+            log('餐厅', `自动购买桌椅 ${row.name || config.furniture_type}`, { module: 'restaurant', event: 'restaurant_build', result: 'ok', goodsId: id });
+            return 1;
+        } catch (error) { noteError('购买家具', error); }
+    }
+    return 0;
+}
+
 async function autoBuild(restaurant: any): Promise<number> {
     const level = toNum(restaurant?.profile?.level);
     const decorLevel = toNum(restaurant?.score?.decor_level);
@@ -234,12 +332,12 @@ async function autoBuild(restaurant: any): Promise<number> {
     }
     const furnitures = Array.isArray(restaurant?.layout?.furnitures) ? restaurant.layout.furnitures : [];
     for (const item of furnitures) {
-        const config = cfg.getRestaurantFurniture(toNum(item.item_id));
+        const config = furnitureOf(item.item_id);
         if (!config) continue;
         const currentLevel = toNum(item.level) || 1;
         const nextLevel = currentLevel + 1;
         if (!cfg.getRestaurantFurnitureLevel(config.furniture_type, nextLevel)) continue;
-        const sameType = furnitures.filter((other: any) => cfg.getRestaurantFurniture(toNum(other.item_id))?.furniture_type === config.furniture_type);
+        const sameType = furnitures.filter((other: any) => furnitureOf(other.item_id)?.furniture_type === config.furniture_type);
         const upgraded = sameType.filter((other: any) => toNum(other.level) >= nextLevel).length;
         const needs = cfg.getRestaurantFurnitureUpgradeNeeds(config.furniture_type, nextLevel);
         const need = needs.find((row: any) => toNum(row.count) === upgraded + 1) || needs[upgraded] || needs[0];
@@ -339,8 +437,8 @@ async function claimEvents(): Promise<number> {
 async function run(): Promise<void> {
     if (getRoutineState().doneToday) return;
     const auto: any = getAutomation();
-    const minutes = Math.max(1, Math.min(60, Number(auto?.restaurant_check_minutes) || 5));
-    nextCheckAt = Date.now() + minutes * 60_000;
+    const seconds = Math.max(5, Math.min(300, Number(auto?.restaurant_check_seconds) || 10));
+    nextCheckAt = Date.now() + seconds * 1000;
     lastRunAt = Date.now();
     try {
         await inScene(async (sceneRestaurant) => {
@@ -378,7 +476,31 @@ async function run(): Promise<void> {
                 try { const n = await mall.claimDailyGift(); if (n) actions.push(`每日礼包${n}`); } catch (error) { noteError('每日礼包', error); }
             }
             if (enabled('restaurant_auto_build')) {
-                try { const n = await autoBuild(restaurant); if (n) actions.push(`装修推进${n}`); } catch (error) { noteError('自动装修', error); }
+                try {
+                    let buildCount = 0;
+                    let purchased = 0;
+                    for (let round = 0; round < 20; round++) {
+                        let placed = await autoPlaceFurniture();
+                        if (!placed && purchased < 2) {
+                            const bought = await autoBuyFurniture();
+                            if (bought) { purchased += bought; placed = await autoPlaceFurniture(); }
+                        }
+                        const latest = await execute('getRestaurant').then((reply: any) => reply?.restaurant || null).catch(() => null);
+                        if (!latest) break;
+                        const moved = await autoBuild(latest);
+                        if (!placed && !moved) break;
+                        buildCount += placed + moved;
+                    }
+                    if (buildCount) actions.push(`装修推进${buildCount}`);
+                } catch (error) { noteError('自动装修', error); }
+            }
+            if (enabled('restaurant_auto_orders')) {
+                for (let round = 0; round < 4; round++) {
+                    await sleep(1500);
+                    const latest = await execute('getRestaurant').then((reply: any) => reply?.restaurant || null).catch(() => null);
+                    if (!latest) break;
+                    try { const n = await autoOrders(latest); if (n) actions.push(`上菜/结账${n}`); } catch (error) { noteError('上菜', error); }
+                }
             }
             if (actions.length) log('餐厅', `自动处理：${actions.join('，')}`, { module: 'restaurant', event: 'restaurant_auto', result: 'ok' });
         });

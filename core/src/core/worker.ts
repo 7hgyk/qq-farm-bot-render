@@ -145,8 +145,7 @@ function ranchNextRunAt(): number {
 }
 
 function restaurantNextRunAt(): number {
-    if (!unifiedSchedulerRunning || restaurantRoutineQueued || ranchRoutineQueued || farmTaskRunning || friendTaskRunning
-        || !initialFarmCheckDone || !initialFriendCheckDone) return Infinity;
+    if (!unifiedSchedulerRunning || restaurantRoutineQueued || ranchRoutineQueued || farmTaskRunning || friendTaskRunning) return Infinity;
     const state = restaurantAutomation.getRoutineState();
     return Math.max(state.nextCheckAt, restaurantDeferredUntil);
 }
@@ -207,7 +206,7 @@ function runRestaurantRoutine(detached = false): Promise<void> {
     restaurantRoutineQueued = true;
     return runExclusiveAutomationTask('restaurant_routine', async () => {
         if (!loginReady || generation !== runtimeGeneration) return;
-        if (ranchRoutineQueued || farmTaskRunning || friendTaskRunning || Date.now() >= Math.min(nextFarmRunAt, nextFriendRunAt)) return;
+        if (ranchRoutineQueued || farmTaskRunning || friendTaskRunning) return;
         const deferMs = nextBusinessTickDeferMs('restaurant');
         if (deferMs > 0) {
             restaurantDeferredUntil = Date.now() + deferMs;

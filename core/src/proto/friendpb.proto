@@ -98,10 +98,23 @@ message GetAllRequest {
     int32 global_scene_id = 1;
 }
 
+message BlockedPlayer {
+    int64 gid = 1;
+    string name = 2;
+    string avatar_url = 3;
+    int64 level = 4;
+    int64 blocked_at = 5;
+    string open_id = 6;
+    int32 host_type = 7;
+}
+
 message GetAllReply {
     repeated GameFriend game_friends = 1;
     // repeated Invitation invitations = 2;  // 略
     int64 application_count = 3;
+    repeated BlockedPlayer blocked_players = 4;
+    repeated BlockedPlayer blocked_by_players = 5;
+    int32 global_scene_id = 6;
 }
 
 // --- 获取指定游戏好友 (通过GID列表) ---

@@ -10,7 +10,7 @@ const MOBILE_ITEMS: Array<[string, string?]> = [['dashboard'], ['personal'], ['a
 const items = computed(() => {
   const space = (route.meta.gameSpace as 'ranch' | 'restaurant' | undefined) || 'farm'
   if (space === 'restaurant') {
-    return getSpaceMenu('restaurant').filter(item => ['restaurant-dashboard', 'restaurant-tasks', 'restaurant-recipes', 'restaurant-staff', 'restaurant-events', 'restaurant-Settings'].includes(item.name))
+    return getSpaceMenu('restaurant').filter(item => ['restaurant-dashboard', 'restaurant-recipes', 'restaurant-staff', 'restaurant-events', 'restaurant-Settings'].includes(item.name))
       .map(item => ({ path: `/${item.path}`, label: item.label, icon: item.icon }))
   }
   const prefix = space === 'ranch' ? 'ranch-' : ''

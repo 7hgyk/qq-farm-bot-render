@@ -21,9 +21,13 @@ const orders = computed<any[]>(() => restaurant.value.open_orders || [])
 const mainSlots = computed<any[]>(() => restaurant.value.dish_slots?.main_slot || [])
 const sideSlots = computed<any[]>(() => restaurant.value.dish_slots?.side_slot || [])
 const staffs = computed<any[]>(() => restaurant.value.staffs || [])
+const assets = computed<any[]>(() => data.value?.assets || [])
 const now = ref(Date.now())
 let timer: number | undefined
 
+function formatAssetCount(value: any) {
+  return Number(value || 0).toLocaleString('zh-CN')
+}
 const expPercent = computed(() => {
   const current = Number(profile.value.currentExp || 0)
   const next = Number(profile.value.nextExp || 0)
@@ -124,6 +128,19 @@ onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
           </div>
         </div>
       </div>
+
+      <section v-if="assets.length" class="farm-card rounded-2xl p-4 sm:p-5">
+        <h4 class="mb-3 flex items-center gap-2 font-bold"><span class="i-carbon-wallet text-amber-600" />资产</h4>
+        <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div v-for="asset in assets" :key="asset.id" class="rounded-xl bg-gray-50 p-3 dark:bg-gray-800/50">
+            <div class="flex items-center gap-2 text-xs text-gray-500">
+              <img v-if="asset.image" :src="asset.image" class="h-5 w-5 object-contain" alt="">
+              <span>{{ asset.name || `货币 #${asset.id}` }}</span>
+            </div>
+            <div class="mt-1 text-xl font-bold" :title="String(asset.count)">{{ formatAssetCount(asset.count) }}</div>
+          </div>
+        </div>
+      </section>
 
       <div v-if="error" class="farm-card rounded-2xl p-4 text-sm text-red-600" role="alert">{{ error }}</div>
       <div v-if="loadingPage === 'overview' && !data" class="farm-card rounded-2xl p-8 text-center text-sm text-gray-500"><span class="i-svg-spinners-90-ring-with-bg mr-2 inline-block" />正在读取餐厅…</div>

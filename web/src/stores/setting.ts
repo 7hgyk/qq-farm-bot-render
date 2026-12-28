@@ -83,6 +83,7 @@ export interface AutomationConfig {
   restaurant_auto_daily_gift?: boolean
   restaurant_auto_build?: boolean
   restaurant_check_minutes?: number
+  restaurant_check_seconds?: number
   restaurant_restock_threshold_percent?: number
   travel_auto_enabled?: boolean
   travel_auto_claim_letter?: boolean
