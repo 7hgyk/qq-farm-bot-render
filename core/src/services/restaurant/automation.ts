@@ -7,7 +7,7 @@ const { execute, executeActivity } = require('./actions');
 const service = require('./service');
 const warehouse = require('../warehouse');
 const cfg = require('../../config/restaurantConfig');
-const { getShopGoodsById } = require('../../config/gameConfig');
+const { getShopGoodsById, getShopGoodsByItemId } = require('../../config/gameConfig');
 const tasks = require('./tasks');
 const mall = require('./mall');
 
@@ -18,6 +18,7 @@ let busyLoggedAt = 0;
 let placementBlockedUntil = 0;
 const blockedResearch = new Map<number, number>();
 const studyBlocked = new Map<number, number>();
+const skinBlocked = new Map<number, number>();
 
 const SWITCH_KEYS = [
     'restaurant_auto_orders', 'restaurant_auto_restock', 'restaurant_auto_research',
@@ -25,14 +26,15 @@ const SWITCH_KEYS = [
     'restaurant_auto_use_takeout', 'restaurant_event_claim', 'restaurant_auto_tasks', 'restaurant_auto_daily_gift', 'restaurant_auto_build', 'restaurant_auto_skin', 'restaurant_auto_share',
 ];
 
-function enabled(_key: string): boolean {
-    // 餐厅和农场/牧场一样是每日自动托管，历史配置里的开关不再阻止领取。
-    return true;
+function enabled(key: string): boolean {
+    const auto: any = getAutomation();
+    // 缺省视为开启：旧账号没有新加的餐厅开关时也自动领取，只有用户明确关闭才停。
+    return auto?.[key] !== false;
 }
 
 function getRoutineState(): { doneToday: boolean, nextCheckAt: number } {
     const auto: any = getAutomation();
-    const any = SWITCH_KEYS.some(key => enabled(key));
+    const any = SWITCH_KEYS.some(key => auto?.[key] !== false);
     return { doneToday: !any, nextCheckAt };
 }
 
@@ -233,6 +235,19 @@ async function getItemBalance(itemId: number): Promise<number> {
     } catch { return 0; }
 }
 
+async function costsCovered(costs: any[] | undefined): Promise<boolean> {
+    const needed = new Map<number, number>();
+    for (const row of costs || []) {
+        const id = toNum(row?.id);
+        const count = toNum(row?.count);
+        if (id > 0 && count > 0) needed.set(id, (needed.get(id) || 0) + count);
+    }
+    for (const [id, count] of needed) {
+        if (await getItemBalance(id) < count) return false;
+    }
+    return true;
+}
+
 function conditionMet(cond: string | undefined, level: number, decorLevel: number): boolean {
     const parsed = cfg.parseRestaurantCondition(cond);
     return (!parsed.restaurantLevel || level >= parsed.restaurantLevel)
@@ -264,6 +279,7 @@ function schemeTablePositions(): Array<{ x: number, y: number, direction: number
 
 async function saveLayoutWithPreview(layoutId: number, name: string, change: any): Promise<any> {
     const preview = await execute('previewSaveLayout', { layoutId, change });
+    if (!(await costsCovered(preview?.costs))) throw new Error('保存布局所需货币不足');
     return execute('saveLayout', { layoutId, change: preview?.change || change, name });
 }
 
@@ -312,8 +328,10 @@ async function autoPlaceFurniture(restaurant: any, inventoryReply: any): Promise
     return 0;
 }
 
-async function autoBuyFurniture(inventoryReply: any): Promise<number> {
+async function autoBuyFurniture(restaurant: any, inventoryReply: any): Promise<number> {
     const goods = Array.isArray(inventoryReply?.furniture_goods) ? inventoryReply.furniture_goods : [];
+    const level = toNum(restaurant?.profile?.level);
+    const decorLevel = toNum(restaurant?.score?.decor_level);
     for (const row of goods) {
         if (!row || !row.unlocked || row.owned) continue;
         const id = toNum(row.id);
@@ -321,7 +339,8 @@ async function autoBuyFurniture(inventoryReply: any): Promise<number> {
         const config = furnitureOf(row.item_id);
         if (config?.furniture_type !== '桌椅') continue;
         if (toNum(row.limit_count) > 0 && toNum(row.bought_num) >= toNum(row.limit_count)) continue;
-        const shop = getShopGoodsById(id) || getShopGoodsById(toNum(row.item_id));
+        const shop = getShopGoodsById(id);
+        if (!shop || !conditionMet(shop.conds, level, decorLevel)) continue;
         const priceId = toNum(shop?.price_id) || 1034;
         const price = toNum(shop?.price_count) || toNum(row.price);
         if (price <= 0) continue;
@@ -337,67 +356,78 @@ async function autoBuyFurniture(inventoryReply: any): Promise<number> {
 }
 
 
-async function autoUnlockBestSkin(restaurant: any, inventoryReply: any): Promise<number> {
-    const layout = restaurant?.layout;
-    if (!layout?.layout_id) return 0;
-    const unlocked = new Set((inventoryReply?.skin_ids || []).map((id: any) => toNum(id)).filter(Boolean));
-    const goods = Array.isArray(inventoryReply?.skin_goods) ? inventoryReply.skin_goods : [];
-    let best: any = null;
-    for (const item of (layout.furnitures || [])) {
-        const furniture = furnitureOf(item.item_id);
-        if (!furniture) continue;
-        const skins = cfg.getRestaurantFurnitureSkins(furniture.id);
-        const currentScore = Math.max(0, ...skins.filter((row: any) => unlocked.has(toNum(row.id))).map((row: any) => toNum(row.score)));
-        for (const row of goods) {
-            if (!row || row.owned || !row.unlocked) continue;
-            if (toNum(row.limit_count) > 0 && toNum(row.bought_num) >= toNum(row.limit_count)) continue;
-            const skin = skins.find((entry: any) => toNum(entry.id) === toNum(row.item_id) || toNum(entry.id) === toNum(row.id));
-            if (!skin || toNum(skin.score) <= currentScore) continue;
-            const shop = getShopGoodsById(toNum(row.id));
-            const priceId = toNum(shop?.price_id) || 1034;
-            const price = toNum(shop?.price_count) || toNum(row.price);
-            if (price > 0 && (await getItemBalance(priceId)) < price) continue;
-            if (!best || toNum(skin.score) > toNum(best.skin.score)) best = { row, skin, price, priceId };
-        }
-    }
-    if (!best) return 0;
-    try {
-        await mall.buyBuildGoods(toNum(best.row.id), toNum(best.price));
-        log('餐厅', `解锁最高装扮分皮肤 ${toNum(best.skin.id)}（装扮分 ${toNum(best.skin.score)}）`, {
-            module: 'restaurant', event: 'restaurant_build', result: 'ok', goodsId: toNum(best.row.id),
-        });
-        return 1;
-    } catch (error) { noteError('解锁皮肤', error); return 0; }
-}
-
 async function autoApplyBestSkins(restaurant: any, inventoryReply: any): Promise<number> {
     const layout = restaurant?.layout;
     if (!layout?.layout_id) return 0;
+    const level = toNum(restaurant?.profile?.level);
+    const decorLevel = toNum(restaurant?.score?.decor_level);
     const unlocked = new Set((inventoryReply?.skin_ids || []).map((id: any) => toNum(id)).filter(Boolean));
-    if (!unlocked.size) return 0;
-    const updated: any[] = [];
     for (const item of (layout.furnitures || [])) {
         const config = furnitureOf(item.item_id);
         if (!config || !item.placement) continue;
-        const candidates = cfg.getRestaurantFurnitureSkins(config.id).filter((row: any) => unlocked.has(toNum(row.id)));
-        if (!candidates.length) continue;
+        const skins = cfg.getRestaurantFurnitureSkins(config.id)
+            .filter((row: any) => !row.isDisabled && toNum(row.score) >= 0)
+            .sort((a: any, b: any) => toNum(b.score) - toNum(a.score));
         const currentId = toNum(item.skin?.skin_id);
-        const best = candidates.reduce((a: any, b: any) => (toNum(b.score) > toNum(a.score) ? b : a), candidates.find((row: any) => toNum(row.id) === currentId) || candidates[0]);
-        if (toNum(best.id) === currentId) continue;
-        updated.push({
-            instance_id: toNum(item.instance_id), item_id: toNum(item.item_id), placement: item.placement,
-            skin: { skin_id: toNum(best.id) },
-        });
+        const currentScore = toNum(skins.find((row: any) => toNum(row.id) === currentId)?.score);
+        for (const skin of skins) {
+            if (toNum(skin.score) <= currentScore) continue;
+            if ((skinBlocked.get(toNum(skin.id)) || 0) > Date.now()) continue;
+            const isUnlocked = unlocked.has(toNum(skin.id));
+            let goods: any = null;
+            if (!isUnlocked) {
+                goods = getShopGoodsByItemId(toNum(skin.id), 10);
+                if (!goods || !conditionMet(goods.conds, level, decorLevel)) continue;
+                const priceId = toNum(goods.price_id) || 1034;
+                const price = toNum(goods.price_count);
+                if (price > 0 && (await getItemBalance(priceId)) < price) continue;
+            }
+            const entry = {
+                instance_id: toNum(item.instance_id), item_id: toNum(item.item_id), placement: item.placement,
+                skin: { skin_id: toNum(skin.id) },
+            };
+            const change = { updated: [entry] };
+            try {
+                const preview = await execute('previewSaveLayout', { layoutId: toNum(layout.layout_id), change });
+                if (!(await costsCovered(preview?.costs))) continue;
+                await execute('saveLayout', {
+                    layoutId: toNum(layout.layout_id), change: preview?.change || change, name: String(layout.name || ''),
+                });
+                log('餐厅', `${isUnlocked ? '应用' : '解锁并应用'}最高装扮分皮肤 ${toNum(skin.id)}（装扮分 ${toNum(skin.score)}）`, {
+                    module: 'restaurant', event: 'restaurant_build', result: 'ok', skinId: toNum(skin.id), unlocked: isUnlocked,
+                });
+                return 1;
+            } catch (error: any) {
+                if (isBusyError(error)) { noteError('自动换肤', error); return 0; }
+                const text = String(error?.message || error || '');
+                if (!isUnlocked && goods && /1004003|未解锁/.test(text)) {
+                    try {
+                        const priceId = toNum(goods.price_id) || 1034;
+                        const price = toNum(goods.price_count);
+                        if (price <= 0 || (await getItemBalance(priceId)) >= price) {
+                            await mall.buyBuildGoods(toNum(goods.id), price);
+                            const preview = await execute('previewSaveLayout', { layoutId: toNum(layout.layout_id), change });
+                            if (await costsCovered(preview?.costs)) {
+                                await execute('saveLayout', {
+                                    layoutId: toNum(layout.layout_id), change: preview?.change || change, name: String(layout.name || ''),
+                                });
+                                log('餐厅', `购买并应用最高装扮分皮肤 ${toNum(skin.id)}（装扮分 ${toNum(skin.score)}）`, {
+                                    module: 'restaurant', event: 'restaurant_build', result: 'ok', skinId: toNum(skin.id), unlocked: false,
+                                });
+                                return 1;
+                            }
+                        }
+                    } catch (fallbackError: any) {
+                        if (isBusyError(fallbackError)) { noteError('自动换肤', fallbackError); return 0; }
+                        error = fallbackError;
+                    }
+                }
+                skinBlocked.set(toNum(skin.id), Date.now() + 30 * 60_000);
+                noteError('自动换肤', error);
+            }
+        }
     }
-    if (!updated.length) return 0;
-    try {
-        await saveLayoutWithPreview(toNum(layout.layout_id), String(layout.name || ''), { updated });
-        log('餐厅', `自动应用最高装扮分皮肤 x${updated.length}`, { module: 'restaurant', event: 'restaurant_build', result: 'ok', count: updated.length });
-        return updated.length;
-    } catch (error) {
-        noteError('自动换肤', error);
-        return 0;
-    }
+    return 0;
 }
 
 async function autoBuild(restaurant: any, wallet: { balance: number }): Promise<number> {
@@ -578,16 +608,11 @@ async function run(): Promise<void> {
                     try { inventoryReply = await execute('getBuildInventory'); } catch (error) { noteError('读取建筑库存', error); }
                     if (inventoryReply) {
                         if (enabled('restaurant_auto_skin')) {
-                            const unlocked = await autoUnlockBestSkin(restaurant, inventoryReply);
-                            if (unlocked) {
-                                buildCount += unlocked;
-                                try { inventoryReply = await execute('getBuildInventory'); } catch (error) { noteError('读取建筑库存', error); }
-                            }
                             buildCount += await autoApplyBestSkins(restaurant, inventoryReply);
                         }
                         buildCount += await autoPlaceFurniture(restaurant, inventoryReply);
                         if (!buildCount && Date.now() >= placementBlockedUntil) {
-                            const bought = await autoBuyFurniture(inventoryReply);
+                            const bought = await autoBuyFurniture(restaurant, inventoryReply);
                             if (bought) {
                                 buildCount += bought;
                                 try {
