@@ -328,7 +328,7 @@ async function autoBuyFurniture(inventoryReply: any): Promise<number> {
         const balance = await getItemBalance(priceId);
         if (balance < price) continue;
         try {
-            await mall.purchaseGoods(id, 1);
+            await mall.buyBuildGoods(id, price);
             log('餐厅', `自动购买桌椅 ${row.name || config.furniture_type}`, { module: 'restaurant', event: 'restaurant_build', result: 'ok', goodsId: id });
             return 1;
         } catch (error) { noteError('购买家具', error); return 0; }
@@ -362,7 +362,7 @@ async function autoUnlockBestSkin(restaurant: any, inventoryReply: any): Promise
     }
     if (!best) return 0;
     try {
-        await mall.purchaseGoods(toNum(best.row.id), 1);
+        await mall.buyBuildGoods(toNum(best.row.id), toNum(best.price));
         log('餐厅', `解锁最高装扮分皮肤 ${toNum(best.skin.id)}（装扮分 ${toNum(best.skin.score)}）`, {
             module: 'restaurant', event: 'restaurant_build', result: 'ok', goodsId: toNum(best.row.id),
         });

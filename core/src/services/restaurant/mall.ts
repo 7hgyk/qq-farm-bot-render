@@ -24,6 +24,14 @@ async function purchaseGoods(goodsId: number, count: number = 1): Promise<any> {
     return reply;
 }
 
+async function buyBuildGoods(goodsId: number, price: number): Promise<any> {
+    const body = types.BuyGoodsRequest.encode(types.BuyGoodsRequest.create({
+        goods_id: goodsId, num: 1, price: Math.max(0, toNum(price)),
+    })).finish();
+    const { body: replyBody } = await sendMsgAsync('gamepb.shoppb.ShopService', 'BuyGoods', body);
+    return types.BuyGoodsReply.decode(replyBody);
+}
+
 async function claimDailyGift(): Promise<number> {
     try {
         const reply = await getMallList(8);
@@ -123,4 +131,4 @@ async function claimRestaurantShareGift(force: boolean = false): Promise<number>
     }
 }
 
-module.exports = { getMallList, purchaseGoods, claimDailyGift, claimRestaurantShareGift };
+module.exports = { getMallList, purchaseGoods, buyBuildGoods, claimDailyGift, claimRestaurantShareGift };
