@@ -70,6 +70,7 @@ async function execute(action: string, input: any = {}): Promise<any> {
         case 'claimTasks': return require('./tasks').claimAll();
         case 'claimTask': return require('./tasks').claimOne(toNum(data.taskId ?? data.task_id), !!data.doShared);
         case 'claimDailyGift': return require('./mall').claimDailyGift();
+        case 'claimShareGift': return require('./mall').claimRestaurantShareGift(!!data.force);
         case 'getStudyCandidates': return rpc('getStudyCandidates', { host_gid: toNum(data.hostGid ?? data.host_gid), host_type: toNum(data.hostType ?? data.host_type) });
         case 'dispatchStudy': return rpc('dispatchStudy', { host_gid: toNum(data.hostGid ?? data.host_gid), dish_id: toNum(data.dishId ?? data.dish_id), host_type: toNum(data.hostType ?? data.host_type) }, true);
         case 'recallStudy': return rpc('recallStudy', { dispatch_id: toNum(data.dispatchId ?? data.dispatch_id) }, true);

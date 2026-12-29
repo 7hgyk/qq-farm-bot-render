@@ -22,7 +22,7 @@ const studyBlocked = new Map<number, number>();
 const SWITCH_KEYS = [
     'restaurant_auto_orders', 'restaurant_auto_restock', 'restaurant_auto_research',
     'restaurant_auto_study', 'restaurant_auto_staff_claim', 'restaurant_auto_hire',
-    'restaurant_auto_use_takeout', 'restaurant_event_claim', 'restaurant_auto_tasks', 'restaurant_auto_daily_gift', 'restaurant_auto_build', 'restaurant_auto_skin',
+    'restaurant_auto_use_takeout', 'restaurant_event_claim', 'restaurant_auto_tasks', 'restaurant_auto_daily_gift', 'restaurant_auto_build', 'restaurant_auto_skin', 'restaurant_auto_share',
 ];
 
 function enabled(key: string): boolean {
@@ -567,6 +567,9 @@ async function run(): Promise<void> {
             }
             if (enabled('restaurant_auto_daily_gift')) {
                 try { const n = await mall.claimDailyGift(); if (n) actions.push(`每日礼包${n}`); } catch (error) { noteError('每日礼包', error); }
+            }
+            if (enabled('restaurant_auto_share')) {
+                try { const n = await mall.claimRestaurantShareGift(); if (n) actions.push(`分享礼包${n}`); } catch (error) { noteError('分享礼包', error); }
             }
             if (enabled('restaurant_auto_build') && Date.now() >= busyUntil) {
                 try {

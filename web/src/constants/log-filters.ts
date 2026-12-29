@@ -57,7 +57,7 @@ export const SUBMODULE_EVENTS: Record<string, string[]> = {
   'ranch:friend': ['ranch_cleanFriend', 'ranch_steal', 'ranch_produceFriend', '好友牧场清理', '牧场产物偷取'],
   'ranch:warehouse': ['ranch_sell', 'ranch_feed', '出售牧场产物', '牧场罐头喂养'],
   'restaurant:task': ['restaurant_task_claim', '餐厅任务'],
-  'restaurant:mall': ['restaurant_daily_gift', '餐厅每日礼包'],
+  'restaurant:mall': ['restaurant_daily_gift', 'restaurant_daily_share', '餐厅每日礼包', '餐厅每日分享礼包'],
   'restaurant:build': ['restaurant_build', '餐厅装修'],
 }
 
@@ -132,6 +132,7 @@ export const LOG_EVENTS: LogFilterOption[] = [
   { label: '餐厅偷师', value: 'restaurant_study' },
   { label: '餐厅任务', value: 'restaurant_task_claim' },
   { label: '餐厅每日礼包', value: 'restaurant_daily_gift' },
+  { label: '餐厅每日分享礼包', value: 'restaurant_daily_share' },
   { label: '餐厅装修', value: 'restaurant_build' },
   { label: '餐厅活动', value: 'restaurant_event_claim' },
 ]

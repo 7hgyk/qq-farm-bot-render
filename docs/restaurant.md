@@ -1,6 +1,6 @@
-# 餐厅玩法与协议（1.19.0.2）
+# 餐厅玩法与协议（1.19.0.8）
 
-2026-12-28 的微信第 100 版小游戏包（`1.19.0.2_20261228`，TSDK `v3.9.0.1798375661`）新增了餐厅场景与 `gamepb.restaurantpb` 服务。本文记录本工具已接入的页面、协议与自动化范围。
+2026-12-29 的微信第 102 版小游戏包（`1.19.0.8_20261228`，TSDK `v3.9.0.1798454949`）新增了餐厅场景与 `gamepb.restaurantpb` 服务。本文记录本工具已接入的页面、协议与自动化范围。
 
 ## 场景与入口
 
@@ -53,13 +53,14 @@
 | `restaurant_auto_daily_gift` | 开启 | 自动领取餐厅商城（礼包商店）的每日免费礼包 |
 | `restaurant_auto_build` | 开启 | 满足餐厅等级/装修等级且金币足够时自动扩建、升级家具、摆放/购买桌椅 |
 | `restaurant_auto_skin` | 开启 | 自动为已摆放家具应用已解锁皮肤中装扮分最高的一款 |
+| `restaurant_auto_share` | 开启 | 自动上报餐厅每日分享并领取每日分享礼包/商城分享专属礼包 |
 | `restaurant_check_seconds` | 10 | 自动巡查间隔（5–300 秒），默认秒级轮询 |
 | `restaurant_restock_threshold_percent` | 20 | 补货阈值（1–100%） |
 
-任务与商城：
+任务、商城与分享：
 
 - 餐厅任务面板使用 `TaskService.TaskInfo(global_scene_id=3)` 读取成长/每日任务，`ClaimTaskReward` 领取；页面路径 `/restaurant/tasks`。任务 `share_multiple > 1` 时自动传 `do_shared=true` 领取分享 1.5/2 倍奖励，手动领取同样生效。
-- 餐厅每日礼包来自 `MallService.GetMallListBySlotType(slot_type=8, global_scene_id=3)` 的免费商品，使用 `MallService.Purchase` 领取每日福利；分享专属礼包不会自动操作。
+- 餐厅每日礼包来自 `MallService.GetMallListBySlotType(slot_type=8, global_scene_id=3)` 的免费商品，使用 `MallService.Purchase` 领取每日福利；`ReportShare(share_id=204, doc_id=3001)` 上报餐厅每日分享，`ClaimShareReward(share_id=204)` 领取分享奖励，并领取 `share_only` 且 `share_status=2` 的分享专属礼包。
 - 自动装修读取 `RSTRestaurantExpansion` 与 `RSTRestaurantFurnitureLevelNeed`，在条件、1034 美食金币足够时尝试扩建或升级家具；仓库里有未摆放桌椅时按布局方案桌位自动摆放并保存布局。
 - 概览资产卡片从背包读取 1034 美食金币、1036 厨神券、1035 时钟、1004 钻石，样式与农场/牧场资产卡片一致，并带对应货币图标。
 

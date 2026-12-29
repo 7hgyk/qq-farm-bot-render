@@ -121,6 +121,7 @@ const DEFAULT_ACCOUNT_CONFIG: AccountConfig = {
         restaurant_auto_daily_gift: true,
         restaurant_auto_build: true,
         restaurant_auto_skin: true,
+        restaurant_auto_share: true,
         restaurant_check_minutes: 5,
         restaurant_check_seconds: 10,
         restaurant_restock_threshold_percent: 20,

@@ -83,6 +83,7 @@ export interface AutomationConfig {
   restaurant_auto_daily_gift?: boolean
   restaurant_auto_build?: boolean
   restaurant_auto_skin?: boolean
+  restaurant_auto_share?: boolean
   restaurant_check_minutes?: number
   restaurant_check_seconds?: number
   restaurant_restock_threshold_percent?: number

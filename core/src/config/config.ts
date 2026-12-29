@@ -44,11 +44,11 @@ interface RuntimeConfig extends SystemConfig {
 // ============ 设备预设 ============
 
 // clientVersion 由 CONFIG.clientVersion 动态获取，不写死在预设中
-// 2026-12-28：客户端版本 1.19.0.2_20261228；微信第 100 版包（含 TSDK v3.9.0.1798375661）已确认。
-const DEFAULT_CLIENT_VERSION = '1.19.0.2_20261228';
-const DEFAULT_CLIENT_VERSION_UPDATED_AT = 1798375661000;
-const DEFAULT_WX_CLIENT_VERSION = '1.19.0.2_20261228';
-const DEFAULT_WX_CLIENT_VERSION_UPDATED_AT = 1798375661000;
+// 2026-12-29：客户端版本 1.19.0.8_20261228；微信第 102 版包（含 TSDK v3.9.0.1798454949）已确认。
+const DEFAULT_CLIENT_VERSION = '1.19.0.8_20261228';
+const DEFAULT_CLIENT_VERSION_UPDATED_AT = 1798454949000;
+const DEFAULT_WX_CLIENT_VERSION = '1.19.0.8_20261228';
+const DEFAULT_WX_CLIENT_VERSION_UPDATED_AT = 1798454949000;
 const DEFAULT_TIME_ZONE = 'Asia/Shanghai';
 
 /** 曾作为内置默认版本发布过的版本号，升级默认值时不能被旧配置时间戳挡住。 */

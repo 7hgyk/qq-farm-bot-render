@@ -75,6 +75,14 @@ async function claimDailyGift() {
     await load()
   } catch { toast.error(restaurantStore.error || '领取每日礼包失败') }
 }
+async function claimShareGift() {
+  if (!currentAccountId.value) return
+  try {
+    const n = await restaurantStore.operate(currentAccountId.value, 'claimShareGift', { force: true })
+    toast.success(Number(n) ? `已领取 ${n} 项分享礼包` : '今日分享礼包已领取或暂不可用')
+    await load()
+  } catch { toast.error(restaurantStore.error || '领取分享礼包失败') }
+}
 async function claimEvents() {
   if (!currentAccountId.value) return
   try {
@@ -112,6 +120,7 @@ onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
             <NButton size="small" :loading="loadingPage === 'overview'" @click="load()"><span class="i-carbon-renew" />刷新</NButton>
             <NButton size="small" @click="claimEvents"><span class="i-carbon-gift" />领取活动奖励</NButton>
             <NButton size="small" @click="claimDailyGift"><span class="i-carbon-gift" />每日礼包</NButton>
+            <NButton size="small" @click="claimShareGift"><span class="i-carbon-share" />分享礼包</NButton>
             <NButton size="small" :disabled="busy" @click="run('restockDish', { all: true }, '已请求补货')"><span class="i-carbon-refresh" />一键补货</NButton>
             <NButton size="small" type="primary" :disabled="busy" @click="processOrders"><span class="i-carbon-restaurant" />上菜 / 结账</NButton>
           </div>
