@@ -25,14 +25,14 @@ const SWITCH_KEYS = [
     'restaurant_auto_use_takeout', 'restaurant_event_claim', 'restaurant_auto_tasks', 'restaurant_auto_daily_gift', 'restaurant_auto_build', 'restaurant_auto_skin', 'restaurant_auto_share',
 ];
 
-function enabled(key: string): boolean {
-    const auto: any = getAutomation();
-    return auto?.[key] === true;
+function enabled(_key: string): boolean {
+    // 餐厅和农场/牧场一样是每日自动托管，历史配置里的开关不再阻止领取。
+    return true;
 }
 
 function getRoutineState(): { doneToday: boolean, nextCheckAt: number } {
     const auto: any = getAutomation();
-    const any = SWITCH_KEYS.some(key => auto?.[key] === true);
+    const any = SWITCH_KEYS.some(key => enabled(key));
     return { doneToday: !any, nextCheckAt };
 }
 

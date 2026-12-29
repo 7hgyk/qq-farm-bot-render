@@ -2,7 +2,6 @@
 import { storeToRefs } from 'pinia'
 import { computed, onMounted, ref, watch } from 'vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
-import BaseSwitch from '@/components/ui/BaseSwitch.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAccountStore } from '@/stores/account'
 import { useSettingStore } from '@/stores/setting'
@@ -65,27 +64,12 @@ onMounted(() => { void load() })
       <template v-else>
         <section class="farm-card rounded-2xl p-4">
           <h3 class="text-lg font-bold"><span class="i-carbon-settings-adjust mr-2" />餐厅自动经营</h3>
-          <p class="mt-1 text-xs text-gray-500">自动切换餐厅场景并连续处理顾客订单、补货、任务、研究和装修；新增桌椅、升级和扩建会循环执行到资源或条件不足为止。</p>
-          <div class="mt-4 grid gap-3 sm:grid-cols-2">
-            <BaseSwitch v-model="model.automation.restaurant_auto_orders" label="自动上菜 / 结账" />
-            <BaseSwitch v-model="model.automation.restaurant_auto_restock" label="自动补货（消耗食材）" />
-            <BaseSwitch v-model="model.automation.restaurant_auto_research" label="自动研发菜品（消耗美食金币）" />
-            <BaseSwitch v-model="model.automation.restaurant_auto_study" label="自动偷师（好友餐厅）" />
-            <BaseSwitch v-model="model.automation.restaurant_auto_staff_claim" label="自动领取员工工资/奖励" />
-            <BaseSwitch v-model="model.automation.restaurant_auto_hire" label="自动雇佣员工（消耗金币）" />
-            <BaseSwitch v-model="model.automation.restaurant_auto_use_takeout" label="自动使用外卖奖励" />
-            <BaseSwitch v-model="model.automation.restaurant_event_claim" label="自动领取餐厅限时活动奖励" />
-            <BaseSwitch v-model="model.automation.restaurant_auto_tasks" label="自动领取餐厅成长/每日任务奖励" />
-            <BaseSwitch v-model="model.automation.restaurant_auto_daily_gift" label="自动领取餐厅商城每日礼包" />
-            <BaseSwitch v-model="model.automation.restaurant_auto_build" label="符合条件自动装修/扩建/家具升级" />
-            <BaseSwitch v-model="model.automation.restaurant_auto_skin" label="自动使用最高装扮分的已解锁家具皮肤" />
-            <BaseSwitch v-model="model.automation.restaurant_auto_share" label="自动领取餐厅每日分享礼包" />
-          </div>
+          <p class="mt-1 text-xs text-gray-500">餐厅现在和农场/牧场一样全自动运行：每日任务、每日礼包、每日分享礼包、限时活动、订单、补货、研发、偷师、员工、装修、换肤都会自动完成，无需逐个开开关。</p>
           <div class="mt-4 grid gap-3 sm:grid-cols-2">
             <label class="flex flex-col gap-1 text-sm"><span>自动巡查间隔（秒，5–300）</span><input v-model.number="model.automation.restaurant_check_seconds" type="number" min="5" max="300" step="5" class="rounded border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"></label>
             <label class="flex flex-col gap-1 text-sm"><span>库存低于（%）时补货</span><input v-model.number="model.automation.restaurant_restock_threshold_percent" type="number" min="1" max="100" class="rounded border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-900"></label>
           </div>
-          <p class="mt-3 text-xs text-gray-500">默认开启：上菜、补货、研发、偷师、员工领奖、自动雇佣、外卖使用、任务领奖、每日礼包、活动领奖和符合条件自动装修扩建。餐厅金币/资源不足或前置条件不满足时会自动跳过。</p>
+          <p class="mt-3 text-xs text-gray-500">每天自动完成：任务奖励、每日礼包、每日分享礼包、活动奖励、订单上菜/结账、补货、研发、偷师、员工工资、自动雇佣、外卖使用、摆放桌椅、家具升级、扩建和最高装扮分换肤。资源不足或前置条件不满足时自动跳过。</p>
           <div class="mt-4"><BaseButton :loading="saving" @click="save">保存餐厅策略</BaseButton></div>
         </section>
       </template>
